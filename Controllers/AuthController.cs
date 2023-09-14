@@ -24,7 +24,7 @@ namespace CME.Controllers
 
         public AuthController(IMongoClient mongoClient, IConfiguration configuration)
         {
-            var database = mongoClient.GetDatabase("eyematters-mongo"); // Replace with your MongoDB database name
+            var database = mongoClient.GetDatabase("cme"); // Replace with your MongoDB database name
             _userCollection = database.GetCollection<User>("users");
 
             _secretKey = configuration["JwtSettings:SecretKey"];
@@ -32,7 +32,7 @@ namespace CME.Controllers
             _audience = configuration["JwtSettings:Audience"];
         }
 
-        [HttpPost("login")]
+        [HttpPost("user/login")]
         public async Task<IActionResult> Login(UserLoginDto loginDto)
         {
             var user = await _userCollection.Find(u => u.Username == loginDto.Username).FirstOrDefaultAsync();

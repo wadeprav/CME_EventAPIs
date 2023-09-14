@@ -39,7 +39,7 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
         }
 
         //[Authorize]
-        [HttpPost("CreateUser")]
+        [HttpPost("/user/register")]
         public async Task<IActionResult> Create(User user)
         {
             await _userRepository.Create(user);

@@ -24,16 +24,16 @@ namespace CME.Controllers
         //    var events = _repository.GetAllEvents();
         //    return Ok(events);
         //}
-        [HttpGet]
-        public ActionResult<IEnumerable<Model.CMEModel>> GetAllEvents([FromQuery] string location = null)
+        [HttpGet("cme")]
+        public ActionResult<IEnumerable<Model.CMEModel>> GetAllCME([FromQuery] string location = null)
         {
             var events = _repository.GetAllCME(location);
             return Ok(events);
         }
-        [HttpGet("{id}")]
-        public ActionResult<Model.CMEModel> GetEventById(string id)
+        [HttpGet("cme/{cme_id}")]
+        public ActionResult<Model.CMEModel> GetEventById(string cme_id)
         {
-            var cmeEvent = _repository.GetCMEByCmeId(id);
+            var cmeEvent = _repository.GetCMEByCmeId(cme_id);
             if (cmeEvent == null)
             {
                 return NotFound();
