@@ -1,0 +1,16 @@
+﻿using CME.Model;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace CME.Interface
+{
+    public interface IUserService
+    {
+        Task<IEnumerable<User>> GetAll();
+        Task<User> GetById(string id);
+        Task<User> GetByUsername(string username);
+        Task Create(User user);
+        Task Update(User user);
+        Task Delete(string id);
+    }
+}

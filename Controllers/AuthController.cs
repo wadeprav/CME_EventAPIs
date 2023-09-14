@@ -1,44 +1,79 @@
 ﻿using CME.Model;
-using CME.Services;
-using CME.Services.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using MongoDB.Driver;
+using System;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace CME.Controllers
 {
-    [Route("api/auth")]
+    [Route("api/[controller]")]
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly UserRepository _userRepository;
-        private readonly AuthService _authService;
-        private readonly JwtService _jwtService;
+        private readonly IMongoCollection<User> _userCollection;
+        private readonly string _secretKey;
+        private readonly string _issuer;
+        private readonly string _audience;
 
-        public AuthController(UserRepository userRepository, AuthService authService, JwtService jwtService)
+        public AuthController(IMongoClient mongoClient, IConfiguration configuration)
         {
-            _userRepository = userRepository;
-            _authService = authService;
-            _jwtService = jwtService;
-        }
+            var database = mongoClient.GetDatabase("eyematters-mongo"); // Replace with your MongoDB database name
+            _userCollection = database.GetCollection<User>("users");
 
-        [HttpPost("register")]
-        public IActionResult RegisterUser(User user)
-        {
-            _userRepository.RegisterUser(user);
-            return Ok(new { responsecode = "201", message = "User registered successfully." });
+            _secretKey = configuration["JwtSettings:SecretKey"];
+            _issuer = configuration["JwtSettings:Issuer"];
+            _audience = configuration["JwtSettings:Audience"];
         }
 
         [HttpPost("login")]
-        public IActionResult Login([FromBody] User user)
+        public async Task<IActionResult> Login(UserLoginDto loginDto)
         {
-            if (_authService.AuthenticateUser(user.UserId, user.Password))
+            var user = await _userCollection.Find(u => u.Username == loginDto.Username).FirstOrDefaultAsync();
+
+            if (user == null || user.Password != loginDto.Password)
             {
-                var token = _jwtService.GenerateToken(user.UserId);
-                return Ok(new { responsecode = "200", message = "success", token });
+                return Unauthorized();
             }
 
-            return Unauthorized("Authentication failed.");
+            var token = GenerateToken(user);
+            return Ok(new { Token = token, Username = user.Username, Role = user.UserRole });
+        }
+
+        private string GenerateToken(User user)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim(ClaimTypes.Name, user.Username)
+            };
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(claims),
+                Expires = DateTime.UtcNow.AddDays(7),
+                Issuer = _issuer,
+                Audience = _audience,
+                SigningCredentials = creds
+            };
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            return tokenHandler.WriteToken(token);
         }
     }
-}
 
+    public class UserLoginDto
+    {
+        public string Username { get; set; }
+        public string Password { get; set; }
+    }
+}
