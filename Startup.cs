@@ -107,6 +107,14 @@ namespace CME
                 )
             );
 
+            // Register CME
+            services.AddScoped<ICMEService>(s =>
+                new CMEService(
+                    s.GetService<IMongoClient>(),
+                    _configuration.GetValue<string>("MongoDb:DatabaseName")
+                )
+            );
+
             // Register Menu
             services.AddScoped<IMenuService>(s =>
                 new MenuService(

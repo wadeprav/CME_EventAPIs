@@ -9,11 +9,11 @@ namespace CME.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class CMEEventController : ControllerBase
+    public class CMEController : ControllerBase
     {
-        private readonly ICMEEventRepository _repository;
+        private readonly ICMEService _repository;
 
-        public CMEEventController(ICMEEventRepository repository)
+        public CMEController(ICMEService repository)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
@@ -25,27 +25,15 @@ namespace CME.Controllers
         //    return Ok(events);
         //}
         [HttpGet]
-        public ActionResult<IEnumerable<CMEEvent>> GetAllEvents([FromQuery] string location = null)
+        public ActionResult<IEnumerable<Model.CMEModel>> GetAllEvents([FromQuery] string location = null)
         {
-            IEnumerable<CMEEvent> events;
-
-            if (string.IsNullOrEmpty(location))
-            {
-                // If no location parameter is provided, return all CME events
-                events = _repository.GetAllEvents();
-            }
-            else
-            {
-                // If a location parameter is provided, filter events by location
-                events = _repository.GetAllEvents().Where(e => e.Location == location);
-            }
-
+            var events = _repository.GetAllCME(location);
             return Ok(events);
         }
         [HttpGet("{id}")]
-        public ActionResult<CMEEvent> GetEventById(int id)
+        public ActionResult<Model.CMEModel> GetEventById(string id)
         {
-            var cmeEvent = _repository.GetEventById(id);
+            var cmeEvent = _repository.GetCMEByCmeId(id);
             if (cmeEvent == null)
             {
                 return NotFound();
@@ -54,47 +42,47 @@ namespace CME.Controllers
         }
 
         [HttpPost]
-        public IActionResult AddEvent([FromBody] CMEEvent cmeEvent)
+        public IActionResult AddEvent([FromBody] Model.CMEModel cmeEvent)
         {
             if (cmeEvent == null)
             {
                 return BadRequest();
             }
 
-            _repository.AddEvent(cmeEvent);
+            _repository.AddCME(cmeEvent);
 
             return CreatedAtAction(nameof(GetEventById), new { id = cmeEvent.CMEId }, cmeEvent);
         }
 
         [HttpPut("{id}")]
-        public IActionResult UpdateEvent(int id, [FromBody] CMEEvent cmeEvent)
+        public IActionResult UpdateEvent(string id, [FromBody] Model.CMEModel cmeEvent)
         {
             if (cmeEvent == null || id != cmeEvent.CMEId)
             {
                 return BadRequest();
             }
 
-            var existingEvent = _repository.GetEventById(id);
+            var existingEvent = _repository.GetCMEByCmeId(id);
             if (existingEvent == null)
             {
                 return NotFound();
             }
 
-            _repository.UpdateEvent(id, cmeEvent);
+            _repository.UpdateCME(id, cmeEvent);
 
             return NoContent();
         }
 
         [HttpDelete("{id}")]
-        public IActionResult DeleteEvent(int id)
+        public IActionResult DeleteEvent(string id)
         {
-            var existingEvent = _repository.GetEventById(id);
+            var existingEvent = _repository.GetCMEByCmeId(id);
             if (existingEvent == null)
             {
                 return NotFound();
             }
 
-            _repository.DeleteEvent(id);
+            _repository.DeleteCME(id);
 
             return NoContent();
         }
