@@ -7,8 +7,8 @@ namespace CME.Interfaces
     {
         IEnumerable<Model.CMEModel> GetAllCME(string location);
         Model.CMEModel GetCMEByCmeId(string cmeId);
-        void AddCME(Model.CMEModel cmeEvent);
-        void UpdateCME(string id, Model.CMEModel cmeEvent);
-        void DeleteCME(string id);
+        bool AddCME(Model.CMEModel cmeEvent);
+        bool UpdateCME(string id, Model.CMEModel cmeEvent);
+        bool DeleteCME(string id);
     }
 }

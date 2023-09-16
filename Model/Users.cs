@@ -18,5 +18,6 @@ namespace CME.Model
         public string EmailId { get; set; }
         public string Mobile { get; set; }
         public string UserRole { get; set; }
+        public string ResetPasswordToken { get; set; }
     }
 }

@@ -26,6 +26,9 @@ namespace CME.Model
         public List<ScheduleItem> Schedule { get; set; }
         public string Image { get; set; }
         public string BankDetails { get; set; }
+
+        // List of registrations for this CME event
+        public List<RegistrationInfo> Registrations { get; set; }
     }
 
     public class ScheduleItem

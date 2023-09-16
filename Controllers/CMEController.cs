@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using CME.Model;
 using CME.Interfaces;
 using System.Linq;
+using System.Threading.Tasks;
+using CME.Utilities;
 
 namespace CME.Controllers
 {
@@ -41,7 +43,7 @@ namespace CME.Controllers
             return Ok(cmeEvent);
         }
 
-        [HttpPost]
+        [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] Model.CMEModel cmeEvent)
         {
             if (cmeEvent == null)
@@ -49,13 +51,26 @@ namespace CME.Controllers
                 return BadRequest();
             }
 
-            _repository.AddCME(cmeEvent);
+            bool insertResult = _repository.AddCME(cmeEvent);
 
-            return CreatedAtAction(nameof(GetEventById), new { id = cmeEvent.CMEId }, cmeEvent);
+            if (insertResult)
+            {
+                // The insertion was successful
+                EmailSender.SendEmail("CME Event added successfully.", "CME Event added successfully.");
+
+                var successMessage = new { status = 201, message = "CME Event added successfully." };
+                return Ok(successMessage);
+            }
+            else
+            {
+                // The insertion failed
+                var errorMessage = new { status = 400, message = "Failed to add the CME Event." };
+                return BadRequest(errorMessage);
+            }
         }
 
-        [HttpPut("{id}")]
-        public IActionResult UpdateEvent(string id, [FromBody] Model.CMEModel cmeEvent)
+        [HttpPut("admin/cme/edit/{id}")]
+        public async Task<IActionResult> UpdateEvent(string id, [FromBody] Model.CMEModel cmeEvent)
         {
             if (cmeEvent == null || id != cmeEvent.CMEId)
             {
@@ -68,12 +83,23 @@ namespace CME.Controllers
                 return NotFound();
             }
 
-            _repository.UpdateCME(id, cmeEvent);
+            var updateResult = _repository.UpdateCME(id, cmeEvent);
 
-            return NoContent();
+            if (updateResult)
+            {
+                // The update was successful
+                var successMessage = new { status = 200, message = "CME Event updated successfully." };
+                return Ok(successMessage);
+            }
+            else
+            {
+                // The update failed
+                var errorMessage = new { status = 400, message = "Failed to update the CME." };
+                return BadRequest(errorMessage);
+            }
         }
 
-        [HttpDelete("{id}")]
+        [HttpDelete("admin/cme/delete/{id}")]
         public IActionResult DeleteEvent(string id)
         {
             var existingEvent = _repository.GetCMEByCmeId(id);
@@ -82,9 +108,21 @@ namespace CME.Controllers
                 return NotFound();
             }
 
-            _repository.DeleteCME(id);
+            var deleteResult = _repository.DeleteCME(id);
 
-            return NoContent();
+            if (deleteResult)
+            {
+                // The delete was successful
+                EmailSender.SendEmail($"CME Event {id} deleted successfully.", $"CME Event {id} deleted successfully.");
+                var successMessage = new { status = 200, message = "Event deleted successfully." };
+                return Ok(successMessage);
+            }
+            else
+            {
+                // The delete failed
+                var errorMessage = new { status = 400, message = "Failed to delete event." };
+                return BadRequest(errorMessage);
+            }
         }
     }
 }

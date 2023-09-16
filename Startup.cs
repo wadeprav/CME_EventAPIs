@@ -107,6 +107,22 @@ namespace CME
                 )
             );
 
+            // Register User Profile
+            services.AddScoped<IUserProfileService>(s =>
+                new UserProfileService(
+                    s.GetService<IMongoClient>(),
+                    _configuration.GetValue<string>("MongoDb:DatabaseName")
+                )
+            );
+
+            // Register User registration service
+            services.AddScoped<ICMERegistrationService>(s =>
+                new CMERegistrationService(
+                    s.GetService<IMongoClient>(),
+                    _configuration.GetValue<string>("MongoDb:DatabaseName")
+                )
+            );
+
             // Register CME
             services.AddScoped<ICMEService>(s =>
                 new CMEService(
@@ -141,6 +157,8 @@ namespace CME
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
+            //app.UseMiddleware<ApiKeyMiddleware>();
+
             app.UseCors("CorsPolicy");
             // Set Referrer Policy
             app.Use(async (context, next) =>

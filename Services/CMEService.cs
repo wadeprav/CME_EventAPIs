@@ -2,6 +2,7 @@
 using CME.Interfaces;
 using CME.Model;
 using MongoDB.Driver;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -17,15 +18,28 @@ namespace CME.Services
             _cmes = database.GetCollection<CMEModel>("cmes");
         }
 
-        public void AddCME(CMEModel cmeEvent)
+        public bool AddCME(CMEModel cmeEvent)
         {
-            _cmes.InsertOne(cmeEvent);
+            try
+            {
+                _cmes.InsertOne(cmeEvent);
+                return true; // Insertion was attempted without exceptions
+            }
+            catch (Exception ex)
+            {
+                // Handle any exceptions that might occur during insertion
+                // For example, you could log the exception details
+                return false; // Insertion failed
+            }
         }
 
-        public void DeleteCME(string id)
+        public bool DeleteCME(string id)
         {
             var filter = Builders<CMEModel>.Filter.Eq(c => c.CMEId, id);
-            _cmes.DeleteOne(filter);
+            var deleteResult = _cmes.DeleteOne(filter);
+
+            // Check if the delete was successful (DeletedCount > 0)
+            return deleteResult.DeletedCount > 0;
         }
 
         public IEnumerable<CMEModel> GetAllCME(string location)
@@ -46,7 +60,7 @@ namespace CME.Services
             return _cmes.Find(filter).FirstOrDefault();
         }
 
-        public void UpdateCME(string id, CMEModel cmeEvent)
+        public bool UpdateCME(string id, CMEModel cmeEvent)
         {
             var filter = Builders<CMEModel>.Filter.Eq(c => c.CMEId, id);
             var update = Builders<CMEModel>.Update
@@ -66,7 +80,10 @@ namespace CME.Services
                 .Set(c => c.Image, cmeEvent.Image)
                 .Set(c => c.BankDetails, cmeEvent.BankDetails);
 
-            _cmes.UpdateOne(filter, update);
+            var updateResult = _cmes.UpdateOne(filter, update);
+
+            // Check if the update was successful (ModifiedCount > 0)
+            return updateResult.ModifiedCount > 0;
         }
     }
 }

@@ -12,7 +12,7 @@ namespace CME.Services
 
         public UserService(IMongoClient client, string databaseName)
         {
-            var database=client.GetDatabase(databaseName);
+            var database = client.GetDatabase(databaseName);
             _users = database.GetCollection<User>("users");
         }
         public async Task<IEnumerable<User>> GetAll()
@@ -48,6 +48,33 @@ namespace CME.Services
         {
             var filter = Builders<User>.Filter.Eq(u => u.Id, id);
             await _users.DeleteOneAsync(filter);
+        }
+
+        public async Task<UserProfile> GetUserProfileById(string id)
+        {
+            var filter = Builders<User>.Filter.Eq(u => u.Id, id);
+            var user = await _users.Find(filter).FirstOrDefaultAsync();
+
+            if (user != null)
+            {
+                // Create a UserProfile object with the user's profile information
+                UserProfile userProfile = new UserProfile
+                {
+                    Id = user.Id,
+                    Username = user.Username,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Specialization = user.Specialization,
+                    EmailId = user.EmailId,
+                    Mobile = user.Mobile,
+                    UserRole = user.UserRole,
+                    // Add other profile properties as needed
+                };
+
+                return userProfile;
+            }
+
+            return null; // User not found
         }
     }
 }

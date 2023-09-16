@@ -13,4 +13,9 @@ namespace CME.Interface
         Task Update(User user);
         Task Delete(string id);
     }
+    public interface IUserProfileService
+    {
+        Task<UserProfile> GetUserProfileById(string id);
+        Task<bool> UpdateUserProfile(string id, UserProfile updatedProfile);
+    }
 }

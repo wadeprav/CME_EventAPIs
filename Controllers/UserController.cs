@@ -1,8 +1,10 @@
 ﻿using CME.Interface;
 using CME.Model;
+using CME.Utilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -43,6 +45,7 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
         public async Task<IActionResult> Create(User user)
         {
             await _userRepository.Create(user);
+            EmailSender.SendEmail("User registration successful", "User registration successful.");
 
             return CreatedAtRoute("GetUserById", new { id = user.Id }, user);
         }
@@ -75,8 +78,10 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
             }
 
             await _userRepository.Delete(user.Id);
+            EmailSender.SendEmail($"User {user.Id} delete successful", "User deleted successfully.");
 
             return NoContent();
         }
+        
     }
 }

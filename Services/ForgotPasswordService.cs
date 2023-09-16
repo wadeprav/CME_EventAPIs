@@ -1,0 +1,67 @@
+﻿using CME.Model;
+using MongoDB.Driver;
+using System;
+using System.Threading.Tasks;
+
+namespace CME.Services
+{
+    public class ForgotPasswordService
+    {
+        private readonly IMongoCollection<User> _users;
+
+        public ForgotPasswordService(IMongoClient client, string databaseName)
+        {
+            var database = client.GetDatabase(databaseName);
+            _users = database.GetCollection<User>("users");
+        }
+
+        public async Task<string> GenerateResetToken(string email)
+        {
+            // Generate a random reset token (you can use a library like Guid)
+            string resetToken = Guid.NewGuid().ToString();
+
+            // Store the reset token in the user's document
+            var filter = Builders<User>.Filter.Eq(u => u.EmailId, email);
+            var update = Builders<User>.Update.Set(u => u.ResetPasswordToken, resetToken);
+            await _users.UpdateOneAsync(filter, update);
+
+            return resetToken;
+        }
+
+        public async Task<bool> ResetPassword(string email, string resetToken, string newPassword)
+        {
+            // Check if the reset token matches the one stored in the user's document
+            var filter = Builders<User>.Filter.And(
+                Builders<User>.Filter.Eq(u => u.EmailId, email),
+                Builders<User>.Filter.Eq(u => u.ResetPasswordToken, resetToken)
+            );
+
+            var user = await _users.Find(filter).FirstOrDefaultAsync();
+
+            if (user != null)
+            {
+                // Update the user's password with the new password
+                var update = Builders<User>.Update
+                    .Set(u => u.Password, newPassword)
+                    .Unset(u => u.ResetPasswordToken);
+
+                await _users.UpdateOneAsync(filter, update);
+                return true;
+            }
+
+            return false; // Invalid token or email
+        }
+        public async Task<string> GetUserIdByEmail(string email)
+        {
+            var filter = Builders<User>.Filter.Eq(u => u.EmailId, email);
+            var user = await _users.Find(filter).FirstOrDefaultAsync();
+
+            if (user != null)
+            {
+                return user.Username;
+            }
+
+            return null; // User not found
+        }
+    }
+}
