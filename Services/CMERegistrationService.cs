@@ -23,14 +23,14 @@ namespace CME.Services
 
             if (cme != null)
             {
-                // Create a new registration list if it's null
-                if (cme.Registrations == null)
-                {
-                    cme.Registrations = new List<RegistrationInfo>();
-                }
+                //// Create a new registration list if it's null
+                //if (cme.Registrations == null)
+                //{
+                //    cme.Registrations = new List<RegistrationInfo>();
+                //}
 
-                // Add the registrationInfo to the CME event's list of registrations
-                cme.Registrations.Add(registrationInfo);
+                //// Add the registrationInfo to the CME event's list of registrations
+                //cme.Registrations.Add(registrationInfo);
 
                 // Update the CME event document in the database
                 var updateResult = await _cmes.ReplaceOneAsync(filter, cme);

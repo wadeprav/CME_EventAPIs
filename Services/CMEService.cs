@@ -17,7 +17,6 @@ namespace CME.Services
             var database = client.GetDatabase(databaseName);
             _cmes = database.GetCollection<CMEModel>("cmes");
         }
-
         public bool AddCME(CMEModel cmeEvent)
         {
             try
@@ -27,8 +26,7 @@ namespace CME.Services
             }
             catch (Exception ex)
             {
-                // Handle any exceptions that might occur during insertion
-                // For example, you could log the exception details
+                Console.WriteLine($"Error during CME insertion: {ex.Message}");
                 return false; // Insertion failed
             }
         }
@@ -59,30 +57,21 @@ namespace CME.Services
             var filter = Builders<CMEModel>.Filter.Eq(c => c.CMEId, cmeId);
             return _cmes.Find(filter).FirstOrDefault();
         }
-
-        public bool UpdateCME(string id, CMEModel cmeEvent)
+        public bool UpdateCME(string cmeId, CMEUpdateDTO cmeUpdate)
         {
-            var filter = Builders<CMEModel>.Filter.Eq(c => c.CMEId, id);
+            var filter = Builders<CMEModel>.Filter.Eq(c => c.CMEId, cmeId);
             var update = Builders<CMEModel>.Update
-                .Set(c => c.CMEName, cmeEvent.CMEName)
-                .Set(c => c.CMECity, cmeEvent.CMECity)
-                .Set(c => c.StartDate, cmeEvent.StartDate)
-                .Set(c => c.StartTime, cmeEvent.StartTime)
-                .Set(c => c.Organizer, cmeEvent.Organizer)
-                .Set(c => c.CMEPoints, cmeEvent.CMEPoints)
-                .Set(c => c.CMEFees, cmeEvent.CMEFees)
-                .Set(c => c.AboutCME, cmeEvent.AboutCME)
-                .Set(c => c.ContactName, cmeEvent.ContactName)
-                .Set(c => c.ContactPhone, cmeEvent.ContactPhone)
-                .Set(c => c.ContactEmail, cmeEvent.ContactEmail)
-                .Set(c => c.Location, cmeEvent.Location)
-                .Set(c => c.Schedule, cmeEvent.Schedule)
-                .Set(c => c.Image, cmeEvent.Image)
-                .Set(c => c.BankDetails, cmeEvent.BankDetails);
+                .Set(c => c.CMEName, cmeUpdate.CMEName)
+                .Set(c => c.CMECity, cmeUpdate.CMECity)
+                .Set(c => c.StartDate, cmeUpdate.StartDate)
+                .Set(c => c.StartTime, cmeUpdate.StartTime)
+                .Set(c => c.CMEPoints, cmeUpdate.CMEPoints)
+                .Set(c => c.CMEFees, cmeUpdate.CMEFees)
+                .Set(c => c.AboutCME, cmeUpdate.AboutCME)
+                .Set(c => c.Location, cmeUpdate.Location);
 
             var updateResult = _cmes.UpdateOne(filter, update);
 
-            // Check if the update was successful (ModifiedCount > 0)
             return updateResult.ModifiedCount > 0;
         }
     }

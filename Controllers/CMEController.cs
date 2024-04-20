@@ -6,9 +6,11 @@ using CME.Interfaces;
 using System.Linq;
 using System.Threading.Tasks;
 using CME.Utilities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CME.Controllers
 {
+    
     [Route("api/[controller]")]
     [ApiController]
     public class CMEController : ControllerBase
@@ -19,13 +21,6 @@ namespace CME.Controllers
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
-
-        //[HttpGet]
-        //public ActionResult<IEnumerable<CMEEvent>> GetAllEvents()
-        //{
-        //    var events = _repository.GetAllEvents();
-        //    return Ok(events);
-        //}
         [HttpGet("cme")]
         public ActionResult<IEnumerable<Model.CMEModel>> GetAllCME([FromQuery] string location = null)
         {
@@ -69,21 +64,15 @@ namespace CME.Controllers
             }
         }
 
-        [HttpPut("admin/cme/edit/{id}")]
-        public async Task<IActionResult> UpdateEvent(string id, [FromBody] Model.CMEModel cmeEvent)
+        [HttpPut("admin/cme/{cmeId}/update")]
+        public IActionResult UpdateEvent(string cmeId, [FromBody] CMEUpdateDTO cmeUpdate)
         {
-            if (cmeEvent == null || id != cmeEvent.CMEId)
+            if (cmeUpdate == null)
             {
                 return BadRequest();
             }
 
-            var existingEvent = _repository.GetCMEByCmeId(id);
-            if (existingEvent == null)
-            {
-                return NotFound();
-            }
-
-            var updateResult = _repository.UpdateCME(id, cmeEvent);
+            bool updateResult = _repository.UpdateCME(cmeId, cmeUpdate);
 
             if (updateResult)
             {
@@ -94,33 +83,7 @@ namespace CME.Controllers
             else
             {
                 // The update failed
-                var errorMessage = new { status = 400, message = "Failed to update the CME." };
-                return BadRequest(errorMessage);
-            }
-        }
-
-        [HttpDelete("admin/cme/delete/{id}")]
-        public IActionResult DeleteEvent(string id)
-        {
-            var existingEvent = _repository.GetCMEByCmeId(id);
-            if (existingEvent == null)
-            {
-                return NotFound();
-            }
-
-            var deleteResult = _repository.DeleteCME(id);
-
-            if (deleteResult)
-            {
-                // The delete was successful
-                EmailSender.SendEmail($"CME Event {id} deleted successfully.", $"CME Event {id} deleted successfully.");
-                var successMessage = new { status = 200, message = "Event deleted successfully." };
-                return Ok(successMessage);
-            }
-            else
-            {
-                // The delete failed
-                var errorMessage = new { status = 400, message = "Failed to delete event." };
+                var errorMessage = new { status = 400, message = "Failed to update the CME Event." };
                 return BadRequest(errorMessage);
             }
         }
