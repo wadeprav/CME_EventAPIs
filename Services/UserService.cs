@@ -32,6 +32,18 @@ namespace CME.Services
             var filter = Builders<User>.Filter.Eq(u => u.Username, username);
             return await _users.Find(filter).FirstOrDefaultAsync();
         }
+        public async Task<User> CheckLogin(UserLoginDto userLoginDto)
+        {
+            var filter = Builders<User>.Filter.Eq(u => u.EmailId, userLoginDto.Email);
+            var user = await _users.Find(filter).FirstOrDefaultAsync();
+
+            // Check if the provided password matches the user's password
+            if (user != null && user.Password == userLoginDto.Password)
+            {
+                return user;
+            }
+            return null;
+        }
 
         public async Task Create(User user)
         {

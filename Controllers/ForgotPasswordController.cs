@@ -67,30 +67,30 @@ namespace CME.Controllers
                 return StatusCode(500, $"Internal Server Error: {ex.Message}");
             }
         }
-        [HttpPost("users/forgotuserid")]
-        public async Task<IActionResult> ForgotUserId(string email)
-        {
-            try
-            {
-                // Implement logic to retrieve the user's ID based on their email
-                // You can use your user service to do this
-                string userId = await _forgotPasswordService.GetUserIdByEmail(email);
+        //[HttpPost("users/forgotuserid")]
+        //public async Task<IActionResult> ForgotUserId(string email)
+        //{
+        //    try
+        //    {
+        //        // Implement logic to retrieve the user's ID based on their email
+        //        // You can use your user service to do this
+        //        string userId = await _forgotPasswordService.GetUserIdByEmail(email);
 
-                if (!string.IsNullOrEmpty(userId))
-                {
-                    EmailSender.SendEmail("Username sent", $"Username: {userId}");
-                    return Ok(userId);
-                }
-                else
-                {
-                    return NotFound("User not found for the provided email.");
-                }
-            }
-            catch (Exception ex)
-            {
-                // Handle exceptions here
-                return StatusCode(500, $"Internal Server Error: {ex.Message}");
-            }
-        }
+        //        if (!string.IsNullOrEmpty(userId))
+        //        {
+        //            EmailSender.SendEmail("Username sent", $"Username: {userId}");
+        //            return Ok(userId);
+        //        }
+        //        else
+        //        {
+        //            return NotFound("User not found for the provided email.");
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        // Handle exceptions here
+        //        return StatusCode(500, $"Internal Server Error: {ex.Message}");
+        //    }
+        //}
     }
 }

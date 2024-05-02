@@ -1,4 +1,5 @@
-﻿using CME.Model;
+﻿using CME.Interface;
+using CME.Model;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -17,15 +18,14 @@ namespace CME.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly IMongoCollection<User> _userCollection;
+        private readonly IUserService _userRepository;
         private readonly string _secretKey;
         private readonly string _issuer;
         private readonly string _audience;
 
-        public AuthController(IMongoClient mongoClient, IConfiguration configuration)
+        public AuthController(IConfiguration configuration, IUserService userRepository)
         {
-            var database = mongoClient.GetDatabase("cme"); // Replace with your MongoDB database name
-            _userCollection = database.GetCollection<User>("users");
+            _userRepository = userRepository;
 
             _secretKey = configuration["JwtSettings:SecretKey"];
             _issuer = configuration["JwtSettings:Issuer"];
@@ -35,15 +35,11 @@ namespace CME.Controllers
         [HttpPost("user/login")]
         public async Task<IActionResult> Login(UserLoginDto loginDto)
         {
-            var user = await _userCollection.Find(u => u.Username == loginDto.Username).FirstOrDefaultAsync();
+            var user = await _userRepository.CheckLogin(loginDto);
 
-            if (user == null || user.Password != loginDto.Password)
-            {
-                return Unauthorized();
-            }
-
-            var token = GenerateToken(user);
-            return Ok(new { Token = token, Username = user.Username, Role = user.UserRole });
+            //var token = GenerateToken(user);
+            //return Ok(new { Token = token, Username = user.Username, Role = user.UserRole });
+            return Ok(new { email = user.EmailId, Role = user.UserRole });
         }
 
         private string GenerateToken(User user)
@@ -71,9 +67,5 @@ namespace CME.Controllers
         }
     }
 
-    public class UserLoginDto
-    {
-        public string Username { get; set; }
-        public string Password { get; set; }
-    }
+
 }

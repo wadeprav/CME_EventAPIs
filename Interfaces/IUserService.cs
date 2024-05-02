@@ -8,6 +8,7 @@ namespace CME.Interface
     {
         Task<IEnumerable<User>> GetAll();
         Task<User> GetById(string id);
+        Task<User> CheckLogin(UserLoginDto userLoginDto);
         Task<User> GetByUsername(string username);
         Task Create(User user);
         Task Update(User user);
