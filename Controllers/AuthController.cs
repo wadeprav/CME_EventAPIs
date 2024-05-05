@@ -37,10 +37,42 @@ namespace CME.Controllers
         {
             var user = await _userRepository.CheckLogin(loginDto);
 
-            //var token = GenerateToken(user);
-            //return Ok(new { Token = token, Username = user.Username, Role = user.UserRole });
-            return Ok(new { email = user.EmailId, Role = user.UserRole });
+            if (user == null)
+            {
+                // Return a 401 Unauthorized status if the login fails
+                return Unauthorized();
+            }
+
+            // If login is successful, create an instance of AuthUser
+            var authUser = new AuthUser
+            {
+                EmailId = user.EmailId,
+                // Set other properties as needed
+                //Password = user.Password,
+                Prefix = user.Prefix,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Specialization = user.Specialization,
+                Mobile = user.Mobile,
+                UserRole = user.UserRole
+            };
+            // Create an instance of AuthResponse and set AuthUser and Token
+            var authResponse = new AuthResponse
+            {
+                AuthUser = authUser,
+                Token = "TokenValue" // Set the token value here
+            };
+            // Return the AuthUser instance
+            return Ok(authResponse);
         }
+        //public async Task<IActionResult> Login(UserLoginDto loginDto)
+        //{
+        //    var user = await _userRepository.CheckLogin(loginDto);
+
+        //    //var token = GenerateToken(user);
+        //    //return Ok(new { Token = token, Username = user.Username, Role = user.UserRole });
+        //    return Ok(new { email = user.EmailId, Role = user.UserRole });
+        //}
 
         private string GenerateToken(User user)
         {

@@ -29,7 +29,7 @@ namespace CME.Controllers
 
                 if (registrationSuccess)
                 {
-                    EmailSender.SendEmail($"Registration done:{cmeId}", $"CME: {cmeId}, user:{registrationInfo.UserId}");
+                    EmailSender.SendEmail($"Registration done:{cmeId}", $"CME: {cmeId}, user:{registrationInfo.EmailId}");
 
                     return Ok("Registration successful.");
                 }
