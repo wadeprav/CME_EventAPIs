@@ -20,22 +20,25 @@ namespace CME.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> RegisterForCME(string cmeId, [FromBody] RegistrationInfo registrationInfo)
+        public async Task<IActionResult> RegisterForCME([FromBody] RegistrationInfo registrationInfo)
         {
             try
             {
                 // Implement the logic to register a user for a CME event
-                bool registrationSuccess = await _cmeRegistrationService.RegisterUserForCME(cmeId, registrationInfo);
+                bool registrationSuccess = await _cmeRegistrationService.RegisterUserForCME(registrationInfo);
 
                 if (registrationSuccess)
                 {
-                    EmailSender.SendEmail($"Registration done:{cmeId}", $"CME: {cmeId}, user:{registrationInfo.EmailId}");
-
-                    return Ok("Registration successful.");
+                    string message = $"CME Registration successful. CME: {registrationInfo.CMEId}. User: {registrationInfo.EmailId}";
+                    EmailSender.SendEmail("CME Registration successful", message);
+                    var successMessage = new { status = 201, message = message };
+                    return Ok(successMessage);
                 }
                 else
                 {
-                    return BadRequest("Registration failed.");
+                    // The insertion failed
+                    var errorMessage = new { status = 400, message = "Failed to register the CME for this user." };
+                    return BadRequest(errorMessage);
                 }
             }
             catch (Exception ex)

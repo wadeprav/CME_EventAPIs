@@ -5,6 +5,6 @@ namespace CME.Interfaces
 {
     public interface ICMERegistrationService
     {
-        Task<bool> RegisterUserForCME(string cmeId, RegistrationInfo registrationInfo);
+        Task<bool> RegisterUserForCME(RegistrationInfo registrationInfo);
     }
 }
