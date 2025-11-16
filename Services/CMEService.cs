@@ -26,8 +26,7 @@ namespace CME.Services
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error during CME insertion: {ex.Message}");
-                return false; // Insertion failed
+                throw new Exception("Failed to insert CME Event.", ex);
             }
         }
 

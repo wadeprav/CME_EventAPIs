@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace CME.Controllers
 {
-    
+
     [Route("api/[controller]")]
     [ApiController]
     public class CMEController : ControllerBase
@@ -47,20 +47,26 @@ namespace CME.Controllers
             }
 
             bool insertResult = _repository.AddCME(cmeEvent);
-
-            if (insertResult)
+            try
             {
-                // The insertion was successful
-                EmailSender.SendEmail("CME Event added successfully.", "CME Event added successfully.");
+                if (insertResult)
+                {
+                    // The insertion was successful
+                    EmailSender.SendEmail("CME Event added successfully.", "CME Event added successfully.");
 
-                var successMessage = new { status = 201, message = "CME Event added successfully." };
-                return Ok(successMessage);
+                    var successMessage = new { status = 201, message = "CME Event added successfully." };
+                    return Ok(successMessage);
+                }
+                else
+                {
+                    // The insertion failed
+                    var errorMessage = new { status = 400, message = "Failed to add the CME Event." };
+                    return BadRequest(errorMessage);
+                }
             }
-            else
+            catch (Exception ex)
             {
-                // The insertion failed
-                var errorMessage = new { status = 400, message = "Failed to add the CME Event." };
-                return BadRequest(errorMessage);
+                return StatusCode(500, new { status = 500, message = ex.Message });
             }
         }
 
