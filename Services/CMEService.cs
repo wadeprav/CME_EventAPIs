@@ -259,6 +259,21 @@ namespace CME.Services
             var deleteResult = _cmes.DeleteOne(x => x.CMEId == cmeId);
             return deleteResult.DeletedCount > 0;
         }
+        public bool DeleteAllCMEs(out long deletedCount)
+        {
+            deletedCount = 0;
+
+            try
+            {
+                var result = _cmes.DeleteMany(Builders<CMEModel>.Filter.Empty);
+                deletedCount = result.DeletedCount;
+                return deletedCount > 0;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Failed to delete all CME events.", ex);
+            }
+        }
 
     }
 }

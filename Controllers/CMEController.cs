@@ -20,7 +20,7 @@ namespace CME.Controllers
         // ================= GET ALL CMEs =================
         [HttpGet("cme")]
         public ActionResult<IEnumerable<CMEModel>> GetAllCME(
-             [FromQuery] string title = null, 
+             [FromQuery] string title = null,
              [FromQuery] string speciality = null,
              [FromQuery] string cmeCategories = null,
 
@@ -203,5 +203,39 @@ namespace CME.Controllers
                 });
             }
         }
+        [HttpDelete("admin/cme/delete-all")]
+        public IActionResult DeleteAllCMEs()
+        {
+            try
+            {
+                var deleted = _repository.DeleteAllCMEs(out long deletedCount);
+
+                if (!deleted)
+                {
+                    return NotFound(new
+                    {
+                        status = 404,
+                        message = "No CME events found to delete."
+                    });
+                }
+
+                return Ok(new
+                {
+                    status = 200,
+                    message = $"All CME events deleted successfully.",
+                    deletedCount
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = "Failed to delete all CME events.",
+                    detail = ex.Message
+                });
+            }
+        }
+
     }
 }

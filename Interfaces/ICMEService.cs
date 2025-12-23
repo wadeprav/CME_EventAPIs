@@ -30,5 +30,6 @@ namespace CME.Interfaces
         bool AddCME(Model.CMEModel cmeEvent);
         bool UpdateCME(string cmeId, CMEUpdateDTO cmeUpdate);
         bool DeleteCME(string cmeId, out string deletedTitle);
+        bool DeleteAllCMEs(out long deletedCount);
     }
 }
