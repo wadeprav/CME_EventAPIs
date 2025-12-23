@@ -20,30 +20,55 @@ namespace CME.Controllers
         // ================= GET ALL CMEs =================
         [HttpGet("cme")]
         public ActionResult<IEnumerable<CMEModel>> GetAllCME(
-      [FromQuery] string speciality = null,
-      [FromQuery] DateTime? startDate = null,
-      [FromQuery] string address = null,
-      [FromQuery] string city = null,
-      [FromQuery] string state = null,
-      [FromQuery] string country = null,
-      [FromQuery] string zipCode = null,
-      [FromQuery] bool? isRegistered = null
-  )
+             [FromQuery] string title = null, 
+             [FromQuery] string speciality = null,
+             [FromQuery] string cmeCategories = null,
+
+             [FromQuery] DateTime? startDateFrom = null,
+             [FromQuery] DateTime? startDateTo = null,
+
+             [FromQuery] int? creditsMin = null,
+             [FromQuery] int? creditsMax = null,
+
+             [FromQuery] string address = null,
+             [FromQuery] string city = null,
+             [FromQuery] string state = null,
+             [FromQuery] string country = null,
+             [FromQuery] string zipCode = null,
+
+             [FromQuery] bool? isRegistered = null,
+
+             [FromQuery] string speakerNames = null,
+             [FromQuery] string speakerSpecialities = null,
+             [FromQuery] bool? isKeySpeaker = null,
+
+             [FromQuery] string organizerName = null,
+             [FromQuery] string organizerEmail = null
+         )
         {
-            var cmes = _repository.GetAllCME(
+            var result = _repository.GetAllCME(
+                title,
                 speciality,
-                startDate,
+                cmeCategories,
+                startDateFrom,
+                startDateTo,
+                creditsMin,
+                creditsMax,
                 address,
                 city,
                 state,
                 country,
                 zipCode,
-                isRegistered
+                isRegistered,
+                speakerNames,
+                speakerSpecialities,
+                isKeySpeaker,
+                organizerName,
+                organizerEmail
             );
 
-            return Ok(cmes);
+            return Ok(result);
         }
-
 
         // ================= GET CME BY CME ID =================
         [HttpGet("cme/{cmeId}")]

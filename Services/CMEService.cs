@@ -67,82 +67,129 @@ namespace CME.Services
 
         // ================= GET ALL CME =================
         public IEnumerable<CMEModel> GetAllCME(
-    string speciality,
-    DateTime? startDate,
-    string address,
-    string city,
-    string state,
-    string country,
-    string zipCode,
-    bool? isRegistered
-)
+             string title,
+             string speciality,
+             string cmeCategories,
+             DateTime? startDateFrom,
+             DateTime? startDateTo,
+             int? creditsMin,
+             int? creditsMax,
+             string address,
+             string city,
+             string state,
+             string country,
+             string zipCode,
+             bool? isRegistered,
+             string speakerNames,
+             string speakerSpecialities,
+             bool? isKeySpeaker,
+             string organizerName,
+             string organizerEmail
+         )
         {
             var filter = Builders<CMEModel>.Filter.Empty;
 
-            // 🔹 Speciality (array contains value)
-            if (!string.IsNullOrWhiteSpace(speciality))
-            {
-                filter &= Builders<CMEModel>.Filter.AnyEq(
-                    x => x.Speciality, speciality
-                );
-            }
+            string[] Split(string v) =>
+                string.IsNullOrWhiteSpace(v)
+                    ? Array.Empty<string>()
+                    : v.Split(',').Select(x => x.Trim()).ToArray();
 
-            // 🔹 Start Date
-            if (startDate.HasValue)
-            {
-                filter &= Builders<CMEModel>.Filter.Eq(
-                    x => x.StartDate, startDate.Value.Date
-                );
-            }
-
-            // 🔹 Address (partial, case-insensitive)
-            if (!string.IsNullOrWhiteSpace(address))
+            // ===== TITLE =====
+            if (!string.IsNullOrWhiteSpace(title))
             {
                 filter &= Builders<CMEModel>.Filter.Regex(
-                    x => x.Location.Address,
+                    "Title",
+                    new MongoDB.Bson.BsonRegularExpression(title, "i")
+                );
+            }
+
+            // ===== SPECIALITY =====
+            var specialities = Split(speciality);
+            if (specialities.Any())
+                filter &= Builders<CMEModel>.Filter.AnyIn(x => x.Speciality, specialities);
+
+            // ===== CME CATEGORIES =====
+            var categories = Split(cmeCategories);
+            if (categories.Any())
+                filter &= Builders<CMEModel>.Filter.AnyIn(x => x.CMECategories, categories);
+
+            // ===== DATE RANGE =====
+            if (startDateFrom.HasValue)
+                filter &= Builders<CMEModel>.Filter.Gte(x => x.StartDate, startDateFrom.Value.Date);
+
+            if (startDateTo.HasValue)
+                filter &= Builders<CMEModel>.Filter.Lte(x => x.StartDate, startDateTo.Value.Date);
+
+            // ===== CREDITS RANGE =====
+            if (creditsMin.HasValue)
+                filter &= Builders<CMEModel>.Filter.Gte(x => x.Credits, creditsMin.Value);
+
+            if (creditsMax.HasValue)
+                filter &= Builders<CMEModel>.Filter.Lte(x => x.Credits, creditsMax.Value);
+
+            // ===== LOCATION =====
+            if (!string.IsNullOrWhiteSpace(address))
+                filter &= Builders<CMEModel>.Filter.Regex(
+                    "Location.Address",
                     new MongoDB.Bson.BsonRegularExpression(address, "i")
                 );
-            }
 
-            // 🔹 City
-            if (!string.IsNullOrWhiteSpace(city))
-            {
-                filter &= Builders<CMEModel>.Filter.Eq(
-                    x => x.Location.City, city
-                );
-            }
+            var cities = Split(city);
+            if (cities.Any())
+                filter &= Builders<CMEModel>.Filter.In("Location.City", cities);
 
-            // 🔹 State
-            if (!string.IsNullOrWhiteSpace(state))
-            {
-                filter &= Builders<CMEModel>.Filter.Eq(
-                    x => x.Location.State, state
-                );
-            }
+            var states = Split(state);
+            if (states.Any())
+                filter &= Builders<CMEModel>.Filter.In("Location.State", states);
 
-            // 🔹 Country
             if (!string.IsNullOrWhiteSpace(country))
-            {
-                filter &= Builders<CMEModel>.Filter.Eq(
-                    x => x.Location.Country, country
-                );
-            }
+                filter &= Builders<CMEModel>.Filter.Eq("Location.Country", country);
 
-            // 🔹 Zip Code
             if (!string.IsNullOrWhiteSpace(zipCode))
+                filter &= Builders<CMEModel>.Filter.Eq("Location.ZipCode", zipCode);
+
+            // ===== REGISTRATION FLAG =====
+            if (isRegistered.HasValue)
+                filter &= Builders<CMEModel>.Filter.Eq(x => x.IsRegistered, isRegistered.Value);
+
+            // ===== SPEAKERS (LIST<Speaker>) =====
+            var spNames = Split(speakerNames);
+            if (spNames.Any())
             {
-                filter &= Builders<CMEModel>.Filter.Eq(
-                    x => x.Location.ZipCode, zipCode
+                filter &= Builders<CMEModel>.Filter.ElemMatch(
+                    x => x.Speakers,
+                    Builders<Speaker>.Filter.In(s => s.Name, spNames)
                 );
             }
 
-            // 🔹 Is Registered
-            if (isRegistered.HasValue)
+            var spSpecs = Split(speakerSpecialities);
+            if (spSpecs.Any())
             {
-                filter &= Builders<CMEModel>.Filter.Eq(
-                    x => x.IsRegistered, isRegistered.Value
+                filter &= Builders<CMEModel>.Filter.ElemMatch(
+                    x => x.Speakers,
+                    Builders<Speaker>.Filter.In(s => s.Speciality, spSpecs)
                 );
             }
+
+            if (isKeySpeaker.HasValue)
+            {
+                filter &= Builders<CMEModel>.Filter.ElemMatch(
+                    x => x.Speakers,
+                    Builders<Speaker>.Filter.Eq(s => s.IsKeySpeaker, isKeySpeaker.Value)
+                );
+            }
+
+            // ===== ORGANIZER =====
+            if (!string.IsNullOrWhiteSpace(organizerName))
+                filter &= Builders<CMEModel>.Filter.Regex(
+                    "Organizer.Organization",
+                    new MongoDB.Bson.BsonRegularExpression(organizerName, "i")
+                );
+
+            if (!string.IsNullOrWhiteSpace(organizerEmail))
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    "Organizer.Email", organizerEmail
+                );
 
             return _cmes.Find(filter).ToList();
         }

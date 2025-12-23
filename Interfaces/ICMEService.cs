@@ -7,15 +7,25 @@ namespace CME.Interfaces
     public interface ICMEService
     {
         IEnumerable<CMEModel> GetAllCME(
-     string speciality,
-     DateTime? startDate,
-     string address,
-     string city,
-     string state,
-     string country,
-     string zipCode,
-     bool? isRegistered
- );
+            string title,
+            string speciality,
+            string cmeCategories,
+            DateTime? startDateFrom,
+            DateTime? startDateTo,
+            int? creditsMin,
+            int? creditsMax,
+            string address,
+            string city,
+            string state,
+            string country,
+            string zipCode,
+            bool? isRegistered,
+            string speakerNames,
+            string speakerSpecialities,
+            bool? isKeySpeaker,
+            string organizerName,
+            string organizerEmail
+        );
         Model.CMEModel GetCMEByCmeId(string cmeId);
         bool AddCME(Model.CMEModel cmeEvent);
         bool UpdateCME(string cmeId, CMEUpdateDTO cmeUpdate);
