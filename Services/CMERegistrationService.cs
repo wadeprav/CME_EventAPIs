@@ -9,15 +9,15 @@ namespace CME.Services
 {
     public class CMERegistrationService : ICMERegistrationService
     {
-        private readonly IMongoCollection<RegistrationInfo> _cmes;
+        private readonly IMongoCollection<CMERegistrationByUser> _cmes;
 
         public CMERegistrationService(IMongoClient client, string databaseName)
         {
             var database = client.GetDatabase(databaseName);
-            _cmes = database.GetCollection<RegistrationInfo>("cme_registration");
+            _cmes = database.GetCollection<CMERegistrationByUser>("cme_registration");
         }
 
-        public async Task<bool> RegisterUserForCME(RegistrationInfo registrationInfo)
+        public async Task<bool> RegisterUserForCME(CMERegistrationByUser registrationInfo)
         {
             try
             {
@@ -29,6 +29,12 @@ namespace CME.Services
                 throw;
             }
             return false;
+        }
+        public async Task<List<CMERegistrationByUser>> GetCMERegistrationsByUser(string emailId)
+        {
+            return await _cmes
+                .Find(x => x.EmailId == emailId)
+                .ToListAsync();
         }
     }
 }

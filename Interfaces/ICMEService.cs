@@ -9,5 +9,6 @@ namespace CME.Interfaces
         Model.CMEModel GetCMEByCmeId(string cmeId);
         bool AddCME(Model.CMEModel cmeEvent);
         bool UpdateCME(string cmeId, CMEUpdateDTO cmeUpdate);
+        bool DeleteCME(string cmeId, out string deletedTitle);
     }
 }

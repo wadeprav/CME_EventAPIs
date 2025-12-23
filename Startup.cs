@@ -1,4 +1,4 @@
-using CME.Interface;
+﻿using CME.Interface;
 using CME.Interfaces;
 using CME.Services;
 using CME.Utilities;
@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace CME
@@ -123,21 +124,8 @@ namespace CME
                 )
             );
 
-            // Register CME
-            services.AddScoped<ICMEService>(s =>
-                new CMEService(
-                    s.GetService<IMongoClient>(),
-                    _configuration.GetValue<string>("MongoDb:DatabaseName")
-                )
-            );
-
-            // Register Menu
-            services.AddScoped<IMenuService>(s =>
-                new MenuService(
-                    s.GetService<IMongoClient>(),
-                    _configuration.GetValue<string>("MongoDb:DatabaseName")
-                )
-            );
+            // Register CME Service
+            services.AddScoped<ICMEService, CMEService>();
 
             services.AddMemoryCache();
             services.AddCors(options =>
@@ -151,7 +139,33 @@ namespace CME
                 });
             });
 
-            services.AddControllers();
+            services.AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.Converters.Add(
+                        new JsonStringEnumConverter()
+                    );
+                });
+
+            // ✅ CUSTOM VALIDATION ERROR RESPONSE
+            services.Configure<ApiBehaviorOptions>(options =>
+            {
+                options.InvalidModelStateResponseFactory = context =>
+                {
+                    var errors = context.ModelState
+                        .Where(e => e.Value.Errors.Count > 0)
+                        .ToDictionary(
+                            e => e.Key,
+                            e => e.Value.Errors.Select(x => x.ErrorMessage).ToArray()
+                        );
+
+                    return new BadRequestObjectResult(new
+                    {
+                        message = "Some of the information you provided is invalid. Please review the highlighted fields and try again.",
+                        errors
+                    });
+                };
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

@@ -3,14 +3,9 @@ using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using CME.Model;
 using CME.Interfaces;
-using System.Linq;
-using System.Threading.Tasks;
-using CME.Utilities;
-using Microsoft.AspNetCore.Authorization;
 
 namespace CME.Controllers
 {
-
     [Route("api/[controller]")]
     [ApiController]
     public class CMEController : ControllerBase
@@ -21,76 +16,147 @@ namespace CME.Controllers
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
+
+        // ================= GET ALL CMEs =================
         [HttpGet("cme")]
-        public ActionResult<IEnumerable<Model.CMEModel>> GetAllCME([FromQuery] string location = null)
+        public ActionResult<IEnumerable<CMEModel>> GetAllCME(
+            [FromQuery] string city = null)
         {
-            var events = _repository.GetAllCME(location);
+            var events = _repository.GetAllCME(city);
             return Ok(events);
         }
-        [HttpGet("cme/{cme_id}")]
-        public ActionResult<Model.CMEModel> GetEventById(string cme_id)
+
+        // ================= GET CME BY CME ID =================
+        [HttpGet("cme/{cmeId}")]
+        public ActionResult<CMEModel> GetEventById(string cmeId)
         {
-            var cmeEvent = _repository.GetCMEByCmeId(cme_id);
+            var cmeEvent = _repository.GetCMEByCmeId(cmeId);
+
             if (cmeEvent == null)
-            {
-                return NotFound();
-            }
+                return NotFound(new { message = "CME event not found" });
+
             return Ok(cmeEvent);
         }
 
+        // ================= ADD CME (ADMIN) =================
         [HttpPost("admin/cme/add")]
-        public IActionResult AddEvent([FromBody] Model.CMEModel cmeEvent)
+        public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
             if (cmeEvent == null)
             {
-                return BadRequest();
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = "Invalid CME payload."
+                });
             }
 
-            bool insertResult = _repository.AddCME(cmeEvent);
             try
             {
-                if (insertResult)
-                {
-                    // The insertion was successful
-                    EmailSender.SendEmail("CME Event added successfully.", "CME Event added successfully.");
+                _repository.AddCME(cmeEvent);
 
-                    var successMessage = new { status = 201, message = "CME Event added successfully." };
-                    return Ok(successMessage);
-                }
-                else
+                return Ok(new
                 {
-                    // The insertion failed
-                    var errorMessage = new { status = 400, message = "Failed to add the CME Event." };
-                    return BadRequest(errorMessage);
-                }
+                    status = 201,
+                    message = $"CME Event '{cmeEvent.Title}' (ID: {cmeEvent.CMEId}) added successfully.",
+                    cmeId = cmeEvent.CMEId,
+                    title = cmeEvent.Title
+                });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { status = 500, message = ex.Message });
+                // Duplicate CME → Conflict
+                if (ex.Message.Contains("already exists"))
+                {
+                    return Conflict(new
+                    {
+                        status = 409,
+                        message = $"CME Event '{cmeEvent.Title}' (ID: {cmeEvent.CMEId}) already exists.",
+                        cmeId = cmeEvent.CMEId,
+                        title = cmeEvent.Title
+                    });
+                }
+
+                // Generic server error
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = $"Failed to add CME Event '{cmeEvent.Title}' (ID: {cmeEvent.CMEId}).",
+                    detail = ex.Message,
+                    cmeId = cmeEvent.CMEId,
+                    title = cmeEvent.Title
+                });
             }
         }
 
+        // ================= UPDATE CME (ADMIN) =================
         [HttpPut("admin/cme/{cmeId}/update")]
-        public IActionResult UpdateEvent(string cmeId, [FromBody] CMEUpdateDTO cmeUpdate)
+        public IActionResult UpdateEvent(
+            string cmeId,
+            [FromBody] CMEUpdateDTO cmeUpdate)
         {
             if (cmeUpdate == null)
-            {
-                return BadRequest();
-            }
+                return BadRequest("Invalid update payload");
 
-            bool updateResult = _repository.UpdateCME(cmeId, cmeUpdate);
+            var updateResult = _repository.UpdateCME(cmeId, cmeUpdate);
 
             if (updateResult)
             {
-                // The update was successful
-                var successMessage = new { status = 200, message = "CME Event updated successfully." };
-                return Ok(successMessage);
+                return Ok(new
+                {
+                    status = 200,
+                    message = $"{cmeId}: CME Event updated successfully."
+                });
             }
-            else
+
+            return BadRequest(new
             {
-                // The update failed
-                var errorMessage = new { status = 400, message = "Failed to update the CME Event." };
-                return BadRequest(errorMessage);
+                status = 400,
+                message = $"{cmeId}: Failed to update the CME Event."
+            });
+        }
+
+        [HttpDelete("admin/cme/{cmeId}/delete")]
+        public IActionResult DeleteCME(string cmeId)
+        {
+            if (string.IsNullOrWhiteSpace(cmeId))
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = "CME ID is required for deletion."
+                });
+            }
+
+            try
+            {
+                var deleted = _repository.DeleteCME(cmeId, out string title);
+
+                if (!deleted)
+                {
+                    return NotFound(new
+                    {
+                        status = 404,
+                        message = $"CME Event with ID '{cmeId}' was not found."
+                    });
+                }
+
+                return Ok(new
+                {
+                    status = 200,
+                    message = $"CME Event '{title}' (ID: {cmeId}) deleted successfully.",
+                    cmeId,
+                    title
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = $"Failed to delete CME Event with ID '{cmeId}'.",
+                    detail = ex.Message
+                });
             }
         }
     }

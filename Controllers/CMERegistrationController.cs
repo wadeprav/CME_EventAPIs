@@ -4,6 +4,7 @@ using CME.Services;
 using CME.Utilities;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace CME.Controllers
@@ -19,8 +20,8 @@ namespace CME.Controllers
             _cmeRegistrationService = cmeRegistrationService;
         }
 
-        [HttpPost("register")]
-        public async Task<IActionResult> RegisterForCME([FromBody] RegistrationInfo registrationInfo)
+        [HttpPost("registerCME")]
+        public async Task<IActionResult> RegisterForCME([FromBody] CMERegistrationByUser registrationInfo)
         {
             try
             {
@@ -46,6 +47,23 @@ namespace CME.Controllers
                 // Handle exceptions here
                 return StatusCode(500, $"Internal Server Error: {ex.Message}");
             }
+        }
+        /// <summary>
+        /// Get CME registration details by user email
+        /// </summary>
+        [HttpGet("GetCMERegistrationByUser")]
+        public async Task<ActionResult<List<CMERegistrationByUser>>> GetByUser(
+            [FromQuery] string emailId)
+        {
+            if (string.IsNullOrEmpty(emailId))
+                return BadRequest("EmailId is required");
+
+            var result = await _cmeRegistrationService.GetCMERegistrationsByUser(emailId);
+
+            if (result == null || result.Count == 0)
+                return NotFound("No CME registrations found for this user");
+
+            return Ok(result);
         }
     }
 }
