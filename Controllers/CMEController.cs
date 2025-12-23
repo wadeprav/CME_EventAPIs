@@ -20,11 +20,30 @@ namespace CME.Controllers
         // ================= GET ALL CMEs =================
         [HttpGet("cme")]
         public ActionResult<IEnumerable<CMEModel>> GetAllCME(
-            [FromQuery] string city = null)
+      [FromQuery] string speciality = null,
+      [FromQuery] DateTime? startDate = null,
+      [FromQuery] string address = null,
+      [FromQuery] string city = null,
+      [FromQuery] string state = null,
+      [FromQuery] string country = null,
+      [FromQuery] string zipCode = null,
+      [FromQuery] bool? isRegistered = null
+  )
         {
-            var events = _repository.GetAllCME(city);
-            return Ok(events);
+            var cmes = _repository.GetAllCME(
+                speciality,
+                startDate,
+                address,
+                city,
+                state,
+                country,
+                zipCode,
+                isRegistered
+            );
+
+            return Ok(cmes);
         }
+
 
         // ================= GET CME BY CME ID =================
         [HttpGet("cme/{cmeId}")]

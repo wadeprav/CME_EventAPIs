@@ -66,14 +66,81 @@ namespace CME.Services
         }
 
         // ================= GET ALL CME =================
-        public IEnumerable<CMEModel> GetAllCME(string city)
+        public IEnumerable<CMEModel> GetAllCME(
+    string speciality,
+    DateTime? startDate,
+    string address,
+    string city,
+    string state,
+    string country,
+    string zipCode,
+    bool? isRegistered
+)
         {
             var filter = Builders<CMEModel>.Filter.Empty;
 
-            if (!string.IsNullOrEmpty(city))
+            // 🔹 Speciality (array contains value)
+            if (!string.IsNullOrWhiteSpace(speciality))
             {
-                filter = Builders<CMEModel>.Filter.Eq(
-                    c => c.Location.City, city
+                filter &= Builders<CMEModel>.Filter.AnyEq(
+                    x => x.Speciality, speciality
+                );
+            }
+
+            // 🔹 Start Date
+            if (startDate.HasValue)
+            {
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    x => x.StartDate, startDate.Value.Date
+                );
+            }
+
+            // 🔹 Address (partial, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(address))
+            {
+                filter &= Builders<CMEModel>.Filter.Regex(
+                    x => x.Location.Address,
+                    new MongoDB.Bson.BsonRegularExpression(address, "i")
+                );
+            }
+
+            // 🔹 City
+            if (!string.IsNullOrWhiteSpace(city))
+            {
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    x => x.Location.City, city
+                );
+            }
+
+            // 🔹 State
+            if (!string.IsNullOrWhiteSpace(state))
+            {
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    x => x.Location.State, state
+                );
+            }
+
+            // 🔹 Country
+            if (!string.IsNullOrWhiteSpace(country))
+            {
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    x => x.Location.Country, country
+                );
+            }
+
+            // 🔹 Zip Code
+            if (!string.IsNullOrWhiteSpace(zipCode))
+            {
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    x => x.Location.ZipCode, zipCode
+                );
+            }
+
+            // 🔹 Is Registered
+            if (isRegistered.HasValue)
+            {
+                filter &= Builders<CMEModel>.Filter.Eq(
+                    x => x.IsRegistered, isRegistered.Value
                 );
             }
 
