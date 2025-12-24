@@ -29,7 +29,7 @@ namespace CME.Services
 
         public async Task<User> GetByUsername(string username)
         {
-            var filter = Builders<User>.Filter.Eq(u => u.Username, username);
+            var filter = Builders<User>.Filter.Eq(u => u.Email, username);
             return await _users.Find(filter).FirstOrDefaultAsync();
         }
         public async Task<User> CheckLogin(UserLoginDto userLoginDto)
@@ -73,7 +73,7 @@ namespace CME.Services
                 UserProfile userProfile = new UserProfile
                 {
                     Id = user.Id,
-                    Username = user.Username,
+                    Username = user.Email,
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Specialization = user.Specialization,

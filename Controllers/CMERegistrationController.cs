@@ -53,15 +53,12 @@ namespace CME.Controllers
         /// </summary>
         [HttpGet("GetCMERegistrationByUser")]
         public async Task<ActionResult<List<CMERegistrationByUser>>> GetByUser(
-            [FromQuery] string emailId)
+     [FromQuery] string? emailId)
         {
-            if (string.IsNullOrEmpty(emailId))
-                return BadRequest("EmailId is required");
-
             var result = await _cmeRegistrationService.GetCMERegistrationsByUser(emailId);
 
             if (result == null || result.Count == 0)
-                return NotFound("No CME registrations found for this user");
+                return NotFound("No CME registrations found");
 
             return Ok(result);
         }

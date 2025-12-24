@@ -12,7 +12,7 @@ namespace CME.Model
         public string Id { get; set; }
 
         [Required(ErrorMessage = "CME Id is required")]
-        [BsonElement("cmeId")]
+        [BsonElement("CMEId")]
         public string CMEId { get; set; }
 
         [Required(ErrorMessage = "Email Id is required")]
@@ -23,6 +23,8 @@ namespace CME.Model
         [Required(ErrorMessage = "Payment details are required")]
         [BsonElement("paymentDetails")]
         public CMERegistrationPaymentDetails PaymentDetails { get; set; }
+        [BsonElement("createdBy")]
+        public string CreatedBy{ get; set; }
     }
 
     public class CMERegistrationPaymentDetails

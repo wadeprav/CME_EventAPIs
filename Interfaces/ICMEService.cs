@@ -7,6 +7,7 @@ namespace CME.Interfaces
     public interface ICMEService
     {
         IEnumerable<CMEModel> GetAllCME(
+            string cmeId,
             string title,
             string speciality,
             string cmeCategories,
@@ -19,7 +20,7 @@ namespace CME.Interfaces
             string state,
             string country,
             string zipCode,
-            bool? isRegistered,
+            bool? isActive,
             string speakerNames,
             string speakerSpecialities,
             bool? isKeySpeaker,

@@ -67,6 +67,7 @@ namespace CME.Services
 
         // ================= GET ALL CME =================
         public IEnumerable<CMEModel> GetAllCME(
+            string cmeId,
              string title,
              string speciality,
              string cmeCategories,
@@ -79,7 +80,7 @@ namespace CME.Services
              string state,
              string country,
              string zipCode,
-             bool? isRegistered,
+             bool? isActive,
              string speakerNames,
              string speakerSpecialities,
              bool? isKeySpeaker,
@@ -93,6 +94,15 @@ namespace CME.Services
                 string.IsNullOrWhiteSpace(v)
                     ? Array.Empty<string>()
                     : v.Split(',').Select(x => x.Trim()).ToArray();
+
+            // ===== CME ID =====
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                filter &= Builders<CMEModel>.Filter.Regex(
+                    "CMEId",
+                    new MongoDB.Bson.BsonRegularExpression(cmeId, "i")
+                );
+            }
 
             // ===== TITLE =====
             if (!string.IsNullOrWhiteSpace(title))
@@ -149,8 +159,8 @@ namespace CME.Services
                 filter &= Builders<CMEModel>.Filter.Eq("Location.ZipCode", zipCode);
 
             // ===== REGISTRATION FLAG =====
-            if (isRegistered.HasValue)
-                filter &= Builders<CMEModel>.Filter.Eq(x => x.IsRegistered, isRegistered.Value);
+            if (isActive.HasValue)
+                filter &= Builders<CMEModel>.Filter.Eq(x => x.IsActive, isActive.Value);
 
             // ===== SPEAKERS (LIST<Speaker>) =====
             var spNames = Split(speakerNames);

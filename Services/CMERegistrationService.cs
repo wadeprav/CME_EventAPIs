@@ -30,11 +30,13 @@ namespace CME.Services
             }
             return false;
         }
-        public async Task<List<CMERegistrationByUser>> GetCMERegistrationsByUser(string emailId)
+        public async Task<List<CMERegistrationByUser>> GetCMERegistrationsByUser(string? emailId)
         {
-            return await _cmes
-                .Find(x => x.EmailId == emailId)
-                .ToListAsync();
+            var filter = string.IsNullOrEmpty(emailId)
+                ? Builders<CMERegistrationByUser>.Filter.Empty
+                : Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, emailId);
+
+            return await _cmes.Find(filter).ToListAsync();
         }
     }
 }

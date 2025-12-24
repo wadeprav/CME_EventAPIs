@@ -58,7 +58,7 @@ namespace CME.Services
 
             if (user != null)
             {
-                return user.Username;
+                return user.Email;
             }
 
             return null; // User not found

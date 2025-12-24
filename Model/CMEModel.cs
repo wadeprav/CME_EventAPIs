@@ -38,7 +38,7 @@ namespace CME.Model
         public int RegisteredSeats { get; set; }
 
         // UI specific (per user)
-        public bool IsRegistered { get; set; }
+        public bool IsActive { get; set; }
 
         // ===== SCHEDULE =====
         public List<Schedule> Schedule { get; set; }

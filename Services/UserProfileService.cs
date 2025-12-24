@@ -26,7 +26,7 @@ namespace CME.Services
                 UserProfile userProfile = new UserProfile
                 {
                     Id = user.Id,
-                    Username = user.Username,
+                    Username = user.Email,
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Specialization = user.Specialization,
