@@ -72,17 +72,17 @@ namespace CME.Controllers
             return Ok(result);
         }
 
-        // ================= GET CME BY CME ID =================
-        [HttpGet("cme/{cmeId}")]
-        public ActionResult<CMEModel> GetEventById(string cmeId)
-        {
-            var cmeEvent = _repository.GetCMEByCmeId(cmeId);
+        //// ================= GET CME BY CME ID =================
+        //[HttpGet("cme/{cmeId}")]
+        //public ActionResult<CMEModel> GetEventById(string cmeId)
+        //{
+        //    var cmeEvent = _repository.GetCMEByCmeId(cmeId);
 
-            if (cmeEvent == null)
-                return NotFound(new { message = "CME event not found" });
+        //    if (cmeEvent == null)
+        //        return NotFound(new { message = "CME event not found" });
 
-            return Ok(cmeEvent);
-        }
+        //    return Ok(cmeEvent);
+        //}
 
         // ================= ADD CME (ADMIN) =================
         [HttpPost("admin/cme/add")]
