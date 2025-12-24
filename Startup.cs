@@ -1,10 +1,12 @@
 ﻿using CME.Interface;
 using CME.Interfaces;
+using CME.Model;
 using CME.Services;
 using CME.Utilities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +38,7 @@ namespace CME
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
+
             // Configure EmailSender
             EmailSender.Initialize(_configuration);
 
@@ -43,25 +46,63 @@ namespace CME
             var jwtSettings = _configuration.GetSection("JwtSettings");
             var key = Encoding.ASCII.GetBytes(jwtSettings["SecretKey"]);
 
-            services.AddAuthentication(options =>
-            {
-                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-            })
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
-                options.RequireHttpsMetadata = false; // Set to true in production
-                options.SaveToken = true;
-                options.TokenValidationParameters = new TokenValidationParameters
+            options.RequireHttpsMetadata = false;
+            options.SaveToken = true;
+
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(key),
+                ValidateIssuer = true,
+                ValidIssuer = jwtSettings["Issuer"],
+                ValidateAudience = true,
+                ValidAudience = jwtSettings["Audience"],
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero
+            };
+
+            // ✅ CUSTOM ERROR HANDLING
+            options.Events = new JwtBearerEvents
+            {
+                OnChallenge = context =>
                 {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(key),
-                    ValidateIssuer = true,
-                    ValidIssuer = jwtSettings["Issuer"],
-                    ValidateAudience = true,
-                    ValidAudience = jwtSettings["Audience"],
-                    ValidateLifetime = true
-                };
+                    context.HandleResponse();
+
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    context.Response.ContentType = "application/json";
+
+                    var message = context.Error switch
+                    {
+                        "invalid_token" => "Invalid or expired authorization token.",
+                        _ => "Authorization token is missing."
+                    };
+
+                    var result = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        statusCode = 401,
+                        message
+                    });
+
+                    return context.Response.WriteAsync(result);
+                },
+
+                OnForbidden = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "application/json";
+
+                    var result = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        statusCode = 403,
+                        message = "You do not have permission to access this resource."
+                    });
+
+                    return context.Response.WriteAsync(result);
+                }
+            };
             });
 
             services.AddHttpClient(); // Register IHttpClientFactory
@@ -126,6 +167,14 @@ namespace CME
 
             // Register CME Service
             services.AddScoped<ICMEService, CMEService>();
+
+            // 🔐 Bind JWT settings
+            services.Configure<JwtSettings>(
+                _configuration.GetSection("JwtSettings"));
+
+            // 🔐 Register JWT service
+            services.AddScoped<IJwtService, JwtService>();
+
 
             services.AddMemoryCache();
             services.AddCors(options =>
@@ -196,6 +245,7 @@ namespace CME
 
             app.UseRouting();
 
+            app.UseAuthentication(); // 🔴 MUST come first
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>

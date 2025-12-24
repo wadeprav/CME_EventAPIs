@@ -21,7 +21,7 @@ namespace CME.Services
             string resetToken = Guid.NewGuid().ToString();
 
             // Store the reset token in the user's document
-            var filter = Builders<User>.Filter.Eq(u => u.EmailId, email);
+            var filter = Builders<User>.Filter.Eq(u => u.Email, email);
             var update = Builders<User>.Update.Set(u => u.ResetPasswordToken, resetToken);
             await _users.UpdateOneAsync(filter, update);
 
@@ -32,7 +32,7 @@ namespace CME.Services
         {
             // Check if the reset token matches the one stored in the user's document
             var filter = Builders<User>.Filter.And(
-                Builders<User>.Filter.Eq(u => u.EmailId, email),
+                Builders<User>.Filter.Eq(u => u.Email, email),
                 Builders<User>.Filter.Eq(u => u.ResetPasswordToken, resetToken)
             );
 
@@ -53,7 +53,7 @@ namespace CME.Services
         }
         public async Task<string> GetUserIdByEmail(string email)
         {
-            var filter = Builders<User>.Filter.Eq(u => u.EmailId, email);
+            var filter = Builders<User>.Filter.Eq(u => u.Email, email);
             var user = await _users.Find(filter).FirstOrDefaultAsync();
 
             if (user != null)

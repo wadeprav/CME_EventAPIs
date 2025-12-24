@@ -30,7 +30,7 @@ namespace CME.Services
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Specialization = user.Specialization,
-                    EmailId = user.EmailId,
+                    EmailId = user.Email,
                     Mobile = user.Mobile,
                     UserRole = user.UserRole,
                     Address = "",
@@ -56,7 +56,7 @@ namespace CME.Services
             user.FirstName = updatedProfile.FirstName;
             user.LastName = updatedProfile.LastName;
             user.Specialization = updatedProfile.Specialization;
-            user.EmailId = updatedProfile.EmailId;
+            user.Email = updatedProfile.EmailId;
             user.Mobile = updatedProfile.Mobile;
             user.UserRole = updatedProfile.UserRole;
 

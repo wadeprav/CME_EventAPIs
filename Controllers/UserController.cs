@@ -20,7 +20,7 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
         {
             _userRepository = userRepository;
         }
-
+        //[Authorize]
         [HttpGet("GetAllUsers")]
         public async Task<ActionResult<IEnumerable<User>>> GetAll()
         {

@@ -5,6 +5,6 @@
         public string SecretKey { get; set; }
         public string Issuer { get; set; }
         public string Audience { get; set; }
-        // Add other JWT settings as needed
+        public int ExpiryMinutes { get; set; }
     }
 }

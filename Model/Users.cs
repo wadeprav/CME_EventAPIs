@@ -15,7 +15,6 @@ namespace CME.Model
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string Specialization { get; set; }
-        public string EmailId { get; set; }
         public string Mobile { get; set; }
         public string UserRole { get; set; }
         public bool IsActive { get; set; }

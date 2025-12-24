@@ -2,6 +2,7 @@
 using CME.Model;
 using CME.Services;
 using CME.Utilities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
@@ -51,9 +52,9 @@ namespace CME.Controllers
         /// <summary>
         /// Get CME registration details by user email
         /// </summary>
+        //[Authorize]
         [HttpGet("GetCMERegistrationByUser")]
-        public async Task<ActionResult<List<CMERegistrationByUser>>> GetByUser(
-     [FromQuery] string? emailId)
+        public async Task<ActionResult<List<CMERegistrationByUser>>> GetByUser([FromQuery] string? emailId)
         {
             var result = await _cmeRegistrationService.GetCMERegistrationsByUser(emailId);
 
