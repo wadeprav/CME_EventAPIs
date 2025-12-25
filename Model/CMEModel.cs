@@ -8,6 +8,16 @@ namespace CME.Model
 {
     public class CMEModel
     {
+        public CMEModel()
+        {
+            CMEId = GenerateCMEId();
+            IsActive = true;
+            RegisteredSeats = 0;
+        }
+        private static string GenerateCMEId()
+        {
+            return $"CME_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+        }
         // ===== Mongo Id =====
         [BsonId]
         [BsonRepresentation(BsonType.ObjectId)]
