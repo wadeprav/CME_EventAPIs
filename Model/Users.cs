@@ -1,5 +1,6 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.ComponentModel.DataAnnotations;
 
 
 namespace CME.Model
@@ -18,6 +19,7 @@ namespace CME.Model
         public string Mobile { get; set; }
         public string UserRole { get; set; }
         public bool IsActive { get; set; }
+        public bool Organization { get; set; }
         public string ResetPasswordToken { get; set; }
     }
     public class AuthUser
@@ -37,7 +39,11 @@ namespace CME.Model
     }
     public class UserLoginDto
     {
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email address")]
         public string Email { get; set; }
+
+        [Required(ErrorMessage = "Password is required")]
         public string Password { get; set; }
     }
 }

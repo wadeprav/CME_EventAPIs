@@ -20,7 +20,7 @@ namespace CME.Controllers
         {
             _cmeRegistrationService = cmeRegistrationService;
         }
-
+        [Authorize]
         [HttpPost("registerCME")]
         public async Task<IActionResult> RegisterForCME([FromBody] CMERegistrationByUser registrationInfo)
         {

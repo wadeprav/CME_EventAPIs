@@ -33,6 +33,9 @@ namespace CME.Controllers
             {
                 user = new
                 {
+                    user.Prefix,
+                    user.Mobile,
+                    user.IsActive,
                     user.Email,
                     user.FirstName,
                     user.LastName,

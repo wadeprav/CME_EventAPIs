@@ -29,7 +29,7 @@ namespace CME.Model
 
     public class CMERegistrationPaymentDetails
     {
-        [Range(1, double.MaxValue, ErrorMessage = "Amount must be greater than 0")]
+        [Range(0, double.MaxValue, ErrorMessage = "Amount must be greater than or equal to 0")]
         [BsonElement("amount")]
         public decimal Amount { get; set; }
 
