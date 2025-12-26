@@ -1,6 +1,7 @@
 ﻿using CME.Interface;
 using CME.Model;
 using MongoDB.Driver;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -52,8 +53,16 @@ namespace CME.Services
 
         public async Task Update(User user)
         {
-            var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
-            await _users.ReplaceOneAsync(filter, user);
+            try
+            {
+                var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
+                await _users.ReplaceOneAsync(filter, user);
+            }
+            catch (Exception ex)
+            {
+                // Log exception here (ILogger recommended)
+                throw new Exception("Error occurred while updating the user.", ex);
+            }
         }
 
         public async Task Delete(string id)

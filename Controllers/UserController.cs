@@ -53,18 +53,29 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
         [HttpPut("{id:length(24)}")]
         public async Task<IActionResult> Update(string id, User userIn)
         {
-            var user = await _userRepository.GetById(id);
-
-            if (user == null)
+            try
             {
-                return NotFound();
+                var existingUser = await _userRepository.GetById(id);
+
+                if (existingUser == null)
+                {
+                    return NotFound(new { message = "User not found." });
+                }
+
+                userIn.Id = existingUser.Id;
+
+                await _userRepository.Update(userIn);
+
+                return Ok(new { message = "User updated successfully." });
             }
-
-            userIn.Id = user.Id;
-
-            await _userRepository.Update(userIn);
-
-            return NoContent();
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An error occurred while updating the user.",
+                    error = ex.Message
+                });
+            }
         }
 
         [HttpDelete("{id:length(24)}")]
