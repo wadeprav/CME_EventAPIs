@@ -1,5 +1,6 @@
 ﻿using CME.Interface;
 using CME.Model;
+using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
@@ -25,6 +26,12 @@ namespace CME.Services
         public async Task<User> GetById(string id)
         {
             var filter = Builders<User>.Filter.Eq(u => u.Id, id);
+            return await _users.Find(filter).FirstOrDefaultAsync();
+        }
+
+        public async Task<ActionResult<User>> GetByEmailId(string EmailId)
+        {
+            var filter = Builders<User>.Filter.Eq(u => u.Email, EmailId);
             return await _users.Find(filter).FirstOrDefaultAsync();
         }
 

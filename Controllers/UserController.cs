@@ -39,6 +39,18 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
 
             return Ok(user);
         }
+        [HttpGet("{id:length(24)}", Name = "GetUserById")]
+        public async Task<ActionResult<User>> GetByEmailId(string EmailId)
+        {
+            var user = await _userRepository.GetById(EmailId);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(user);
+        }
 
         //[Authorize]
         [HttpPost("/user/signup")]
