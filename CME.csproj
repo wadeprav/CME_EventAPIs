@@ -5,7 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Controllers\ForgotPasswordController.cs" />
     <Compile Remove="Controllers\MenuMasterController.cs" />
     <Compile Remove="Controllers\UserProfileController.cs" />
   </ItemGroup>

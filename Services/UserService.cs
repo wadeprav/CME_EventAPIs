@@ -77,32 +77,5 @@ namespace CME.Services
             var filter = Builders<User>.Filter.Eq(u => u.Id, id);
             await _users.DeleteOneAsync(filter);
         }
-
-        public async Task<UserProfile> GetUserProfileById(string id)
-        {
-            var filter = Builders<User>.Filter.Eq(u => u.Id, id);
-            var user = await _users.Find(filter).FirstOrDefaultAsync();
-
-            if (user != null)
-            {
-                // Create a UserProfile object with the user's profile information
-                UserProfile userProfile = new UserProfile
-                {
-                    Id = user.Id,
-                    Username = user.Email,
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Specialization = user.Specialization,
-                    EmailId = user.Email,
-                    Mobile = user.Mobile,
-                    UserRole = user.UserRole,
-                    // Add other profile properties as needed
-                };
-
-                return userProfile;
-            }
-
-            return null; // User not found
-        }
     }
 }

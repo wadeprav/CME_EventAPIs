@@ -2,6 +2,7 @@
 using MongoDB.Bson.Serialization.Attributes;
 using System.ComponentModel.DataAnnotations;
 using System.Collections.Generic;
+using System;
 
 namespace CME.Model
 {
@@ -80,6 +81,20 @@ namespace CME.Model
 
         // CME (Organizer)
         public int CreatedEvents { get; set; }
+
+        // ===========================
+        // AUDIT FIELDS
+        // ===========================
+        [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public string CreatedBy { get; set; }   // UserId / Email / System
+
+        [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]
+        public DateTime? UpdatedAt { get; set; }
+
+        public string UpdatedBy { get; set; }
+
     }
 
     // ===========================
