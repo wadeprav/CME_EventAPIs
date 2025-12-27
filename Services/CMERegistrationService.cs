@@ -3,6 +3,7 @@ using CME.Model;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace CME.Services
@@ -20,47 +21,80 @@ namespace CME.Services
             _cmes = db.GetCollection<CMEModel>("cmes");
         }
 
-        // 🚨 SINGLE place where seats are incremented
-        public async Task<bool> RegisterUserForCME(CMERegistrationByUser registrationInfo)
+        // ======================================================
+        // REGISTER USER FOR CME (ATOMIC + SAFE)
+        // ======================================================
+        public async Task<bool> RegisterUserForCME(CMERegistrationByUser registration)
         {
-            // 1️⃣ Prevent duplicate registration
-            var exists = await _registrations.Find(x =>
-                x.CMEId == registrationInfo.CMEId &&
-                x.EmailId == registrationInfo.EmailId
+            if (registration == null)
+                throw new ArgumentNullException(nameof(registration));
+
+            if (string.IsNullOrEmpty(registration.CMEId) ||
+                string.IsNullOrEmpty(registration.EmailId))
+                throw new ArgumentException("CMEId and EmailId are required.");
+
+            registration.EmailId = registration.EmailId.ToLower();
+
+            var alreadyRegistered = await _registrations.Find(x =>
+                x.CMEId == registration.CMEId &&
+                x.EmailId == registration.EmailId
             ).AnyAsync();
 
-            if (exists)
-                throw new Exception("User already registered for this CME.");
+            if (alreadyRegistered)
+                throw new InvalidOperationException("User already registered for this CME.");
 
-            // 2️⃣ Increment seat FIRST (atomic)
-            var seatUpdated = await IncrementRegisteredSeatsAsync(registrationInfo.CMEId);
-            if (!seatUpdated)
-                return false; // CME full
+            var seatReserved = await IncrementRegisteredSeatsAsync(registration.CMEId);
+            if (!seatReserved)
+                throw new InvalidOperationException("CME is full.");
 
             try
             {
-                // 3️⃣ Insert registration
-                await _registrations.InsertOneAsync(registrationInfo);
+                if (registration.PaymentDetails == null)
+                    registration.PaymentDetails = new List<CMERegistrationPaymentDetails>();
+
+                if (registration.CMECertificateDetails == null)
+                    registration.CMECertificateDetails = new List<CMECertificateDetails>();
+
+                registration.IsCMEAttended = false;
+
+                await _registrations.InsertOneAsync(registration);
                 return true;
             }
-            catch
+            catch (MongoWriteException ex)
             {
-                // 4️⃣ Rollback seat increment if insert fails
-                await RollbackSeatIncrement(registrationInfo.CMEId);
-                throw;
+                await RollbackSeatIncrement(registration.CMEId);
+                throw new Exception("Failed to register user for CME.", ex);
             }
         }
 
-        public async Task<List<CMERegistrationByUser>> GetCMERegistrationsByUser(string? emailId)
+        // ======================================================
+        // GET REGISTRATIONS (BY EMAIL / CME)
+        // ======================================================
+        public async Task<List<CMERegistrationByUser>> GetCMERegistrationByUserByCME(
+            string? emailId,
+            string? cmeId)
         {
-            var filter = string.IsNullOrEmpty(emailId)
-                ? Builders<CMERegistrationByUser>.Filter.Empty
-                : Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, emailId);
+            if (string.IsNullOrEmpty(emailId) && string.IsNullOrEmpty(cmeId))
+                throw new ArgumentException("Either EmailId or CMEId must be provided.");
 
-            return await _registrations.Find(filter).ToListAsync();
+            var filters = new List<FilterDefinition<CMERegistrationByUser>>();
+
+            if (!string.IsNullOrEmpty(emailId))
+                filters.Add(Builders<CMERegistrationByUser>.Filter.Eq(
+                    x => x.EmailId, emailId.ToLower()));
+
+            if (!string.IsNullOrEmpty(cmeId))
+                filters.Add(Builders<CMERegistrationByUser>.Filter.Eq(
+                    x => x.CMEId, cmeId));
+
+            var finalFilter = Builders<CMERegistrationByUser>.Filter.And(filters);
+
+            return await _registrations.Find(finalFilter).ToListAsync();
         }
 
-        // ✅ Atomic +1 (constructor NOT involved)
+        // ======================================================
+        // ATOMIC +1 SEAT RESERVATION
+        // ======================================================
         private async Task<bool> IncrementRegisteredSeatsAsync(string cmeId)
         {
             var filter = Builders<CMEModel>.Filter.And(
@@ -71,10 +105,13 @@ namespace CME.Services
             var update = Builders<CMEModel>.Update.Inc(x => x.RegisteredSeats, 1);
 
             var result = await _cmes.UpdateOneAsync(filter, update);
+
             return result.ModifiedCount == 1;
         }
 
-        // 🔁 Rollback (-1)
+        // ======================================================
+        // ROLLBACK (-1 SEAT)
+        // ======================================================
         private async Task RollbackSeatIncrement(string cmeId)
         {
             var filter = Builders<CMEModel>.Filter.Eq(x => x.CMEId, cmeId);

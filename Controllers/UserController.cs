@@ -27,39 +27,34 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
             var users = await _userRepository.GetAll();
             return Ok(users);
         }
-        [HttpGet("{id:length(24)}", Name = "GetUserById")]
-        public async Task<ActionResult<User>> GetById(string id)
+        [HttpGet("GetUser")]
+        public async Task<ActionResult<User>> GetUser(
+     [FromQuery] string? id,
+     [FromQuery] string? email)
         {
-            var user = await _userRepository.GetById(id);
+            if (string.IsNullOrEmpty(id) && string.IsNullOrEmpty(email))
+                return BadRequest("Either id or email is required");
+
+            var user = await _userRepository.GetUser(id, email);
 
             if (user == null)
-            {
                 return NotFound();
-            }
-
-            return Ok(user);
-        }
-        [HttpGet("GetUserByEmail")]
-        public async Task<ActionResult<User>> GetByEmailId(string EmailId)
-        {
-            var user = await _userRepository.GetByEmailId(EmailId);
-
-            if (user == null)
-            {
-                return NotFound();
-            }
 
             return Ok(user);
         }
 
-        //[Authorize]
         [HttpPost("/user/signup")]
         public async Task<IActionResult> Create(User user)
         {
             await _userRepository.Create(user);
             EmailSender.SendEmail("User registration successful", "User registration successful.");
 
-            return CreatedAtRoute("GetUserById", new { id = user.Id }, user);
+            return Ok(new
+            {
+                status = 201,
+                message = $"User signup is successful for '{user.Email}'.",
+                Id = user.Id
+            });
         }
 
         [HttpPut("{id:length(24)}")]
@@ -67,7 +62,7 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
         {
             try
             {
-                var existingUser = await _userRepository.GetById(id);
+                var existingUser = await _userRepository.GetUser(id);
 
                 if (existingUser == null)
                 {
@@ -93,7 +88,7 @@ namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
         [HttpDelete("{id:length(24)}")]
         public async Task<IActionResult> Delete(string id)
         {
-            var user = await _userRepository.GetById(id);
+            var user = await _userRepository.GetUser(id);
 
             if (user == null)
             {

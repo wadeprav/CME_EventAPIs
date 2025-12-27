@@ -8,10 +8,8 @@ namespace CME.Interface
     public interface IUserService
     {
         Task<IEnumerable<User>> GetAll();
-        Task<User> GetById(string id);
-        Task<ActionResult<User>> GetByEmailId(string EmailId);
+        Task<User> GetUser(string? id = null, string? email = null);
         Task<User> CheckLogin(UserLoginDto userLoginDto);
-        Task<User> GetByUsername(string username);
         Task Create(User user);
         Task Update(User user);
         Task Delete(string id);

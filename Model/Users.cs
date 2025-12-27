@@ -53,10 +53,10 @@ namespace CME.Model
         public string Education { get; set; }
         public string HigherEducation { get; set; }
 
-        // Professional Experience
-        public string Experience1 { get; set; }
-        public string Experience2 { get; set; }
-        public string Experience3 { get; set; }
+        // =====================================================
+        // PROFESSIONAL EXPERIENCE (Doctor)
+        // =====================================================
+        public List<ProfessionalExperience> ProfessionalExperiences { get; set; }
 
         // CME (Doctor)
         public int RegisteredEvents { get; set; }
@@ -96,6 +96,7 @@ namespace CME.Model
         public string UpdatedBy { get; set; }
 
     }
+
 
     // ===========================
     // Organization Executive
@@ -164,4 +165,22 @@ namespace CME.Model
         // Derived from UserRole, but accepted for backward compatibility
         public bool Organization { get; set; }
     }
+    public class ProfessionalExperience
+    {
+        // Employer / Organization / Hospital
+        public string Employer { get; set; }
+
+        // Start Month/Year (MM/YY)
+        public string StartDate { get; set; }
+
+        // End Month/Year (MM/YY) – can be "Present"
+        public string EndDate { get; set; }
+
+        // Designation / Role
+        public string Designation { get; set; }
+
+        // Work Description
+        public string Description { get; set; }
+    }
+
 }

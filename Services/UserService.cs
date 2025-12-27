@@ -1,9 +1,9 @@
 ﻿using CME.Interface;
 using CME.Model;
-using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace CME.Services
@@ -17,65 +17,124 @@ namespace CME.Services
             var database = client.GetDatabase(databaseName);
             _users = database.GetCollection<User>("users");
         }
+
+        // ===============================
+        // GET ALL USERS
+        // ===============================
         public async Task<IEnumerable<User>> GetAll()
         {
-            var filter = Builders<User>.Filter.Empty;
-            return await _users.Find(filter).ToListAsync();
+            return await _users.Find(Builders<User>.Filter.Empty).ToListAsync();
         }
 
-        public async Task<User> GetById(string id)
+        // ===============================
+        // GET USER (By Id / Email)
+        // ===============================
+        public async Task<User?> GetUser(string? id, string? email = null)
         {
-            var filter = Builders<User>.Filter.Eq(u => u.Id, id);
-            return await _users.Find(filter).FirstOrDefaultAsync();
+            if (string.IsNullOrEmpty(id) && string.IsNullOrEmpty(email))
+                throw new ArgumentException("Either id or email must be provided.");
+
+            var filters = new List<FilterDefinition<User>>();
+
+            if (!string.IsNullOrEmpty(id))
+                filters.Add(Builders<User>.Filter.Eq(u => u.Id, id));
+
+            if (!string.IsNullOrEmpty(email))
+                filters.Add(Builders<User>.Filter.Eq(u => u.Email, email.ToLower()));
+
+            var finalFilter = Builders<User>.Filter.And(filters);
+
+            return await _users.Find(finalFilter).FirstOrDefaultAsync();
         }
 
-        public async Task<ActionResult<User>> GetByEmailId(string EmailId)
+        // ===============================
+        // CHECK LOGIN
+        // ===============================
+        public async Task<User?> CheckLogin(UserLoginDto loginDto)
         {
-            var filter = Builders<User>.Filter.Eq(u => u.Email, EmailId);
-            return await _users.Find(filter).FirstOrDefaultAsync();
+            if (loginDto == null)
+                throw new ArgumentNullException(nameof(loginDto));
+
+            var email = loginDto.Email.ToLower();
+
+            var user = await _users
+                .Find(u => u.Email == email && u.IsActive)
+                .FirstOrDefaultAsync();
+
+            if (user == null)
+                return null;
+
+            // ⚠️ Replace with HASH verification in future
+            return user.Password == loginDto.Password ? user : null;
         }
 
-        public async Task<User> GetByUsername(string username)
-        {
-            var filter = Builders<User>.Filter.Eq(u => u.Email, username);
-            return await _users.Find(filter).FirstOrDefaultAsync();
-        }
-        public async Task<User> CheckLogin(UserLoginDto userLoginDto)
-        {
-            var filter = Builders<User>.Filter.Eq(u => u.Email, userLoginDto.Email);
-            var user = await _users.Find(filter).FirstOrDefaultAsync();
-
-            // Check if the provided password matches the user's password
-            if (user != null && user.Password == userLoginDto.Password)
-            {
-                return user;
-            }
-            return null;
-        }
-
+        // ===============================
+        // CREATE USER (SIGNUP)
+        // ===============================
         public async Task Create(User user)
         {
-            await _users.InsertOneAsync(user);
-        }
+            if (user == null)
+                throw new ArgumentNullException(nameof(user));
 
-        public async Task Update(User user)
-        {
+            user.Email = user.Email.ToLower();
+
+            // 🔒 Duplicate Email Check
+            var emailExists = await _users
+                .Find(u => u.Email == user.Email)
+                .AnyAsync();
+
+            if (emailExists)
+                throw new InvalidOperationException("Email is already registered.");
+
             try
             {
-                var filter = Builders<User>.Filter.Eq(u => u.Id, user.Id);
-                await _users.ReplaceOneAsync(filter, user);
+                user.CreatedAt = DateTime.UtcNow;
+                await _users.InsertOneAsync(user);
+            }
+            catch (MongoWriteException ex)
+            {
+                throw new Exception("Failed to create user.", ex);
+            }
+        }
+
+        // ===============================
+        // UPDATE USER
+        // ===============================
+        public async Task Update(User user)
+        {
+            if (user == null)
+                throw new ArgumentNullException(nameof(user));
+
+            try
+            {
+                user.UpdatedAt = DateTime.UtcNow;
+
+                var result = await _users.ReplaceOneAsync(
+                    u => u.Id == user.Id,
+                    user
+                );
+
+                if (result.MatchedCount == 0)
+                    throw new KeyNotFoundException("User not found.");
             }
             catch (Exception ex)
             {
-                // Log exception here (ILogger recommended)
-                throw new Exception("Error occurred while updating the user.", ex);
+                throw new Exception("Error occurred while updating user.", ex);
             }
         }
 
+        // ===============================
+        // DELETE USER
+        // ===============================
         public async Task Delete(string id)
         {
-            var filter = Builders<User>.Filter.Eq(u => u.Id, id);
-            await _users.DeleteOneAsync(filter);
+            if (string.IsNullOrEmpty(id))
+                throw new ArgumentException("User id is required.");
+
+            var result = await _users.DeleteOneAsync(u => u.Id == id);
+
+            if (result.DeletedCount == 0)
+                throw new KeyNotFoundException("User not found.");
         }
     }
 }

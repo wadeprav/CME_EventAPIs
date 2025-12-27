@@ -215,6 +215,7 @@ namespace CME
            
 
             app.UseCors("CorsPolicy");
+            
             // Set Referrer Policy
             app.Use(async (context, next) =>
             {

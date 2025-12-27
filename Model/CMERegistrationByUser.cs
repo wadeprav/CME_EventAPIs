@@ -1,6 +1,7 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace CME.Model
@@ -22,9 +23,37 @@ namespace CME.Model
 
         [Required(ErrorMessage = "Payment details are required")]
         [BsonElement("paymentDetails")]
-        public CMERegistrationPaymentDetails PaymentDetails { get; set; }
+        public List<CMERegistrationPaymentDetails> PaymentDetails { get; set; }
         [BsonElement("createdBy")]
-        public string CreatedBy{ get; set; }
+        public string CreatedBy { get; set; }
+        public bool IsCMEAttended { get; set; }
+        public List<CMECertificateDetails> CMECertificateDetails { get; set; }
+    }
+    public class CMECertificateDetails
+    {
+        [Required(ErrorMessage = "Certificate number is required")]
+        [BsonElement("certificateNumber")]
+        public string CertificateNumber { get; set; }
+
+        [Required(ErrorMessage = "Certificate name is required")]
+        [BsonElement("certificateName")]
+        public string CertificateName { get; set; }
+
+        [Required(ErrorMessage = "Issue date is required")]
+        [BsonElement("issuedDate")]
+        public DateTime IssuedDate { get; set; }
+
+        [BsonElement("validTill")]
+        public DateTime? ValidTill { get; set; }
+
+        [BsonElement("creditPoints")]
+        public int CreditPoints { get; set; }
+
+        [BsonElement("certificateUrl")]
+        public string CertificateUrl { get; set; }
+
+        [BsonElement("issuedBy")]
+        public string IssuedBy { get; set; }
     }
 
     public class CMERegistrationPaymentDetails
@@ -54,6 +83,7 @@ namespace CME.Model
     {
         Pending,
         Confirmed,
-        Rejected
+        Rejected,
+        Reversal
     }
 }
