@@ -1,4 +1,4 @@
-﻿using CME.Interface;
+﻿using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace eyematters_dotnetcore_backend_apis_mongo.Controllers
+namespace CME.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]

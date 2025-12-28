@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace CME.Interface
+namespace CME.Interfaces
 {
     public interface IUserService
     {

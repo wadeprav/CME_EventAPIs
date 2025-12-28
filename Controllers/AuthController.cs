@@ -1,5 +1,4 @@
-﻿using CME.Interface;
-using CME.Interfaces;
+﻿using CME.Interfaces;
 using CME.Model;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
