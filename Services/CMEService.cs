@@ -37,7 +37,7 @@ namespace CME.Services
             ).Any();
 
             if (isDuplicate)
-                throw new Exception("A CME with the same ID or event details already exists.");
+                throw new Exception($"A CME with the same ID or event details already exists. {cmeEvent.CMEId}.{cmeEvent.Title}");
 
             try
             {
@@ -48,7 +48,7 @@ namespace CME.Services
                 when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
             {
                 // MongoDB unique index safety net
-                throw new Exception("Duplicate CME detected. The CME ID already exists.");
+                throw new Exception($"Duplicate CME detected. The CME ID already exists.{cmeEvent.CMEId}.{cmeEvent.Title}");
             }
             catch (Exception ex)
             {

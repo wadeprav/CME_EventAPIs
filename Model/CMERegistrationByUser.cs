@@ -2,10 +2,13 @@
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 namespace CME.Model
 {
+    // 🔥 Important for backward compatibility
+    [BsonIgnoreExtraElements]
     public class CMERegistrationByUser
     {
         [BsonId]
@@ -24,11 +27,33 @@ namespace CME.Model
         [Required(ErrorMessage = "Payment details are required")]
         [BsonElement("paymentDetails")]
         public List<CMERegistrationPaymentDetails> PaymentDetails { get; set; }
+
+        // 🔹 Attendance
+        [BsonElement("isCMEAttended")]
+        [DefaultValue(false)]
+        public bool IsCMEAttended { get; set; } = false;
+
+        // 🔹 Certificate
+        [BsonElement("certificateDetails")]
+        public List<CMECertificateDetails> CMECertificateDetails { get; set; }
+
+        // 🔹 Audit fields
         [BsonElement("createdBy")]
         public string CreatedBy { get; set; }
-        public bool IsCMEAttended { get; set; }
-        public List<CMECertificateDetails> CMECertificateDetails { get; set; }
+
+        [BsonElement("createdOn")]
+        public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
+
+        [BsonElement("updatedBy")]
+        public string UpdatedBy { get; set; }
+
+        [BsonElement("updatedOn")]
+        public DateTime? UpdatedOn { get; set; }
     }
+
+    // ======================================================
+    // CERTIFICATE DETAILS
+    // ======================================================
     public class CMECertificateDetails
     {
         [Required(ErrorMessage = "Certificate number is required")]
@@ -56,6 +81,9 @@ namespace CME.Model
         public string IssuedBy { get; set; }
     }
 
+    // ======================================================
+    // PAYMENT DETAILS
+    // ======================================================
     public class CMERegistrationPaymentDetails
     {
         [Range(0, double.MaxValue, ErrorMessage = "Amount must be greater than or equal to 0")]
@@ -68,7 +96,7 @@ namespace CME.Model
 
         [Required(ErrorMessage = "Payment status is required")]
         [BsonElement("status")]
-        [BsonRepresentation(BsonType.String)] // ✅ MongoDB enum as string
+        [BsonRepresentation(BsonType.String)]
         public PaymentStatus Status { get; set; }
 
         [Required(ErrorMessage = "Mode of payment is required")]
@@ -79,11 +107,34 @@ namespace CME.Model
         public string TransactionId { get; set; }
     }
 
+    // ======================================================
+    // PAYMENT STATUS ENUM
+    // ======================================================
     public enum PaymentStatus
     {
         Pending,
         Confirmed,
         Rejected,
         Reversal
+    }
+
+    // ======================================================
+    // UPDATE DTO (API ONLY)
+    // ======================================================
+    public class UpdateCMEStatusDto
+    {
+        [Required]
+        public string CMEId { get; set; }
+
+        [Required, EmailAddress]
+        public string EmailId { get; set; }
+
+        [Required]
+        public string TransactionId { get; set; }
+
+        [Required]
+        public PaymentStatus PaymentStatus { get; set; }
+
+        public bool IsCMEAttended { get; set; }
     }
 }

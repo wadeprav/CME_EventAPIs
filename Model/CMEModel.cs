@@ -3,6 +3,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace CME.Model
 {
@@ -24,6 +25,8 @@ namespace CME.Model
         public string Id { get; set; }
 
         // ===== BASIC DETAILS =====
+        [Required(ErrorMessage = "CMEId is required")]
+        [BsonElement("CMEId")]
         public string CMEId { get; set; }
         public string Title { get; set; }
         public string Description { get; set; }

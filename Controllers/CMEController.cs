@@ -154,14 +154,14 @@ namespace CME.Controllers
                 return Ok(new
                 {
                     status = 200,
-                    message = $"{cmeId}: CME Event updated successfully."
+                    message = $"CME Event updated successfully for {cmeId}:."
                 });
             }
 
             return BadRequest(new
             {
                 status = 400,
-                message = $"{cmeId}: Failed to update the CME Event."
+                message = $"Failed to update the CME Event for {cmeId}"
             });
         }
 

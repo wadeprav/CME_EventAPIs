@@ -7,6 +7,7 @@ namespace CME.Interfaces
     public interface ICMERegistrationService
     {
         Task<bool> RegisterUserForCME(CMERegistrationByUser registrationInfo);
-        Task<List<CMERegistrationByUser>> GetCMERegistrationByUserByCME(string? emailId,string? cmeId);
+        Task<List<CMERegistrationByUser>> GetCMERegistrationByUserByCME(string? emailId = null, string? cmeId = null);
+        Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto);
     }
 }

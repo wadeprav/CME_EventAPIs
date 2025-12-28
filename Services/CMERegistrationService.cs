@@ -1,5 +1,6 @@
 ﻿using CME.Interfaces;
 using CME.Model;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,9 @@ namespace CME.Services
                 throw new ArgumentException("CMEId and EmailId are required.");
 
             registration.EmailId = registration.EmailId.ToLower();
+
+            // 🔒 HARD OVERRIDE — client value is ignored
+            registration.IsCMEAttended = false;
 
             var alreadyRegistered = await _registrations.Find(x =>
                 x.CMEId == registration.CMEId &&
@@ -71,23 +75,33 @@ namespace CME.Services
         // GET REGISTRATIONS (BY EMAIL / CME)
         // ======================================================
         public async Task<List<CMERegistrationByUser>> GetCMERegistrationByUserByCME(
-            string? emailId,
-            string? cmeId)
+    string? emailId = null,
+    string? cmeId = null)
         {
-            if (string.IsNullOrEmpty(emailId) && string.IsNullOrEmpty(cmeId))
-                throw new ArgumentException("Either EmailId or CMEId must be provided.");
-
             var filters = new List<FilterDefinition<CMERegistrationByUser>>();
 
-            if (!string.IsNullOrEmpty(emailId))
-                filters.Add(Builders<CMERegistrationByUser>.Filter.Eq(
-                    x => x.EmailId, emailId.ToLower()));
+            if (!string.IsNullOrWhiteSpace(emailId))
+            {
+                filters.Add(
+                    Builders<CMERegistrationByUser>.Filter.Eq(
+                        x => x.EmailId, emailId.ToLower()
+                    )
+                );
+            }
 
-            if (!string.IsNullOrEmpty(cmeId))
-                filters.Add(Builders<CMERegistrationByUser>.Filter.Eq(
-                    x => x.CMEId, cmeId));
+            if (!string.IsNullOrWhiteSpace(cmeId))
+            {
+                filters.Add(
+                    Builders<CMERegistrationByUser>.Filter.Eq(
+                        x => x.CMEId, cmeId
+                    )
+                );
+            }
 
-            var finalFilter = Builders<CMERegistrationByUser>.Filter.And(filters);
+            // ✅ If no filters → return all documents
+            var finalFilter = filters.Any()
+                ? Builders<CMERegistrationByUser>.Filter.And(filters)
+                : Builders<CMERegistrationByUser>.Filter.Empty;
 
             return await _registrations.Find(finalFilter).ToListAsync();
         }
@@ -118,6 +132,46 @@ namespace CME.Services
             var update = Builders<CMEModel>.Update.Inc(x => x.RegisteredSeats, -1);
 
             await _cmes.UpdateOneAsync(filter, update);
+        }
+        public async Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
+        {
+            try
+            {
+                    var filter = Builders<CMERegistrationByUser>.Filter.And(
+                            Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
+                            Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId.ToLower())
+                        );
+
+                    var update = Builders<CMERegistrationByUser>.Update
+                        .Set("paymentDetails.$[p].status", dto.PaymentStatus)
+                        .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
+                        .Set("updatedOn", DateTime.UtcNow);
+
+                    var options = new UpdateOptions
+                    {
+                        ArrayFilters = new[]
+                        {
+                    new BsonDocumentArrayFilterDefinition<BsonDocument>(
+                    new BsonDocument("p.transactionId", dto.TransactionId)
+                    )
+                }
+                };
+
+                    var result = await _registrations.UpdateOneAsync(filter, update, options);
+                    return result.ModifiedCount > 0;
+            }
+            catch (MongoException mongoEx)
+            {
+                // 🔴 MongoDB specific error (network, write concern, etc.)
+                // log mongoEx
+                throw new Exception("Database error while updating CME status.", mongoEx);
+            }
+            catch (Exception ex)
+            {
+                // 🔴 Any other unexpected error
+                // log ex
+                throw new Exception("Failed to update CME status.", ex);
+            }
         }
     }
 }
