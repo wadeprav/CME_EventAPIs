@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CME Event Notification</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, Helvetica, sans-serif;">
+
+    <!-- Outer Wrapper -->
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f8; padding:30px 0;">
+        <tr>
+            <td align="center">
+
+                <!-- Main Card -->
+                <table width="650" cellpadding="0" cellspacing="0"
+                       style="background-color:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="background:#0b5ed7; padding:25px; text-align:center;">
+                            <h1 style="margin:0; color:#ffffff; font-size:26px;">
+                                📢 {{ACTION_TITLE}}
+                            </h1>
+                            <p style="margin:8px 0 0; color:#dbe7ff; font-size:14px;">
+                                CME Event Notification
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding:30px; color:#333333; font-size:15px; line-height:1.6;">
+
+                            <p>Hello,</p>
+
+                            <p>
+                                The following CME event has been
+                                <strong>{{ACTION_TYPE}}</strong>.
+                                Please review the details below.
+                            </p>
+
+                            <!-- CME DETAILS -->
+                            <table width="100%" cellpadding="10" cellspacing="0"
+                                   style="background:#f8fafc; border:1px solid #e1e5ea; border-radius:6px; margin:20px 0;">
+                                <tr>
+                                    <td colspan="2" style="font-weight:bold; color:#0b5ed7;">
+                                        📘 CME Details
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td width="35%"><strong>Title</strong></td>
+                                    <td>{{CME_TITLE}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>CME ID</strong></td>
+                                    <td>{{CME_ID}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Credits</strong></td>
+                                    <td>{{CME_CREDITS}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Seats</strong></td>
+                                    <td>{{REGISTERED_SEATS}} / {{TOTAL_SEATS}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Status</strong></td>
+                                    <td>
+                                        <strong style="color:#198754;">{{CME_STATUS}}</strong>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- SCHEDULE -->
+                            <table width="100%" cellpadding="10" cellspacing="0"
+                                   style="background:#f8fafc; border:1px solid #e1e5ea; border-radius:6px; margin:20px 0;">
+                                <tr>
+                                    <td colspan="2" style="font-weight:bold; color:#0b5ed7;">
+                                        🗓 Schedule
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td width="35%"><strong>Start</strong></td>
+                                    <td>{{START_DATE}} {{START_TIME}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>End</strong></td>
+                                    <td>{{END_DATE}} {{END_TIME}}</td>
+                                </tr>
+                            </table>
+
+                            <!-- LOCATION -->
+                            <h3 style="color:#0b5ed7;">📍 Location</h3>
+                            <p>{{CME_LOCATION}}</p>
+
+                            <!-- ORGANIZER -->
+                            <table width="100%" cellpadding="10" cellspacing="0"
+                                   style="background:#f8fafc; border:1px solid #e1e5ea; border-radius:6px; margin:20px 0;">
+                                <tr>
+                                    <td colspan="2" style="font-weight:bold; color:#0b5ed7;">
+                                        🏢 Organizer
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td width="35%"><strong>Name</strong></td>
+                                    <td>{{ORGANIZER_NAME}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Email</strong></td>
+                                    <td>{{ORGANIZER_EMAIL}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Phone</strong></td>
+                                    <td>{{ORGANIZER_PHONE}}</td>
+                                </tr>
+                            </table>
+
+                            <!-- CONTACT -->
+                            <h3 style="color:#0b5ed7;">☎ Contact</h3>
+                            <p>
+                                {{CONTACT_NAME}}<br>
+                                {{CONTACT_PHONE}}<br>
+                                {{CONTACT_EMAIL}}
+                            </p>
+
+                            <p style="margin-top:25px;">
+                                Regards,<br>
+                                <strong>CME Management System</strong>
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background:#f1f3f5; padding:18px; text-align:center; font-size:12px; color:#666;">
+                            © {{CURRENT_YEAR}} CME Management System. All rights reserved.<br>
+                            This is an automated notification. Please do not reply.
+                        </td>
+                    </tr>
+
+                </table>
+                <!-- End Main Card -->
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

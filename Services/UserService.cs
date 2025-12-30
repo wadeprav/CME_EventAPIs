@@ -1,8 +1,10 @@
 ﻿using CME.Interfaces;
 using CME.Model;
+using CME.Utilities;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -90,6 +92,9 @@ namespace CME.Services
             {
                 user.CreatedAt = DateTime.UtcNow;
                 await _users.InsertOneAsync(user);
+                
+                // 🔔 SEND SIGNUP EMAIL (HTML)
+                SendUserSignupEmail(user);
             }
             catch (MongoWriteException ex)
             {
@@ -136,5 +141,32 @@ namespace CME.Services
             if (result.DeletedCount == 0)
                 throw new KeyNotFoundException("User not found.");
         }
+        private void SendUserSignupEmail(User user)
+        {
+            var subject = "🎉 Welcome to CME Platform – Your Account Is Ready";
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "UserSignupWelcome.html"
+            );
+
+            var fullName = $"{user.Prefix} {user.FirstName} {user.LastName}".Trim();
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+            { "USER_NAME", string.IsNullOrWhiteSpace(fullName) ? user.Email : fullName },
+            { "USER_EMAIL", user.Email },
+            { "USER_ROLE", user.UserRole },
+            { "ACCOUNT_STATUS", user.IsActive ? "Active" : "Inactive" },
+            { "CREATED_ON", user.CreatedAt.ToString("dd MMM yyyy hh:mm tt") }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
+        }
+
     }
 }

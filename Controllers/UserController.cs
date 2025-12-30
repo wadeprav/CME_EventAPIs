@@ -47,7 +47,6 @@ namespace CME.Controllers
         public async Task<IActionResult> Create(User user)
         {
             await _userRepository.Create(user);
-            EmailSender.SendEmail("User registration successful", "User registration successful.");
 
             return Ok(new
             {

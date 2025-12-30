@@ -1,9 +1,11 @@
 ﻿using CME.Interfaces;
 using CME.Model;
+using CME.Utilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace CME.Controllers
 {
@@ -19,7 +21,6 @@ namespace CME.Controllers
         }
 
         // ================= GET ALL CMEs =================
-        //[Authorize]
         [HttpGet("cme")]
         public ActionResult<IEnumerable<CMEModel>> GetAllCME(
              [FromQuery] string cmeId = null,
@@ -87,6 +88,7 @@ namespace CME.Controllers
         //}
 
         // ================= ADD CME (ADMIN) =================
+        [Authorize]
         [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
@@ -138,7 +140,7 @@ namespace CME.Controllers
         }
 
         // ================= UPDATE CME (ADMIN) =================
-        //[Authorize]
+        [Authorize]
         [HttpPut("admin/cme/{cmeId}/update")]
         public IActionResult UpdateEvent(
             string cmeId,
@@ -165,7 +167,7 @@ namespace CME.Controllers
             });
         }
 
-        //[Authorize]
+        [Authorize]
         [HttpDelete("admin/cme/{cmeId}/delete")]
         public IActionResult DeleteCME(string cmeId)
         {

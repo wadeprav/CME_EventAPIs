@@ -16,30 +16,45 @@ namespace CME.Utilities
 
         public static void SendEmail(string subject, string body)
         {
-            // Read settings from IConfiguration
             string smtpServer = _configuration["EmailSettings:SmtpServer"];
             int smtpPort = int.Parse(_configuration["EmailSettings:SmtpPort"]);
             string appPassword = _configuration["EmailSettings:AppPassword"];
             string fromEmail = _configuration["EmailSettings:SenderEmail"];
-            string toEmail = _configuration["EmailSettings:ReceiverEmail"];
-            //string subject = _configuration["EmailSettings:Subject"];
+            string receiverEmails = _configuration["EmailSettings:ReceiverEmail"];
 
-            MailMessage mail = new MailMessage(fromEmail, toEmail, subject, body);
+            using var mail = new MailMessage
+            {
+                From = new MailAddress(fromEmail),
+                Subject = subject,
+                Body = body,
+                IsBodyHtml = true
+            };
 
-            SmtpClient smtpClient = new SmtpClient(smtpServer);
-            smtpClient.Port = smtpPort;
-            smtpClient.UseDefaultCredentials = false;
-            smtpClient.Credentials = new NetworkCredential(fromEmail, appPassword);
-            smtpClient.EnableSsl = true;
+            // ✅ Properly handle multiple recipients
+            foreach (var email in receiverEmails.Split(','))
+            {
+                mail.To.Add(email.Trim());
+            }
+
+            using var smtpClient = new SmtpClient
+            {
+                Host = smtpServer,
+                Port = smtpPort,
+                EnableSsl = true,                // REQUIRED for Gmail
+                UseDefaultCredentials = false,   // REQUIRED
+                Credentials = new NetworkCredential(fromEmail, appPassword),
+                DeliveryMethod = SmtpDeliveryMethod.Network
+            };
 
             try
             {
                 smtpClient.Send(mail);
                 Console.WriteLine("Email sent successfully!");
             }
-            catch (Exception ex)
+            catch (SmtpException ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                throw new Exception(
+                    $"SMTP Error: {ex.StatusCode} - {ex.Message}", ex);
             }
         }
     }

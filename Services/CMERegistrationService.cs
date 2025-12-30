@@ -1,9 +1,11 @@
 ﻿using CME.Interfaces;
 using CME.Model;
+using CME.Utilities;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -62,6 +64,11 @@ namespace CME.Services
                 registration.IsCMEAttended = false;
 
                 await _registrations.InsertOneAsync(registration);
+
+                // 🔔 Send confirmation email (IMPORTANT VALUES)
+                var cme = await _cmes.Find(x => x.CMEId == registration.CMEId).FirstAsync();
+                var payment = registration.PaymentDetails.FirstOrDefault();
+                SendCMERegistrationEmail(registration, cme, payment);
                 return true;
             }
             catch (MongoWriteException ex)
@@ -173,5 +180,41 @@ namespace CME.Services
                 throw new Exception("Failed to update CME status.", ex);
             }
         }
+        private void SendCMERegistrationEmail(
+    CMERegistrationByUser registration,
+    CMEModel cme,
+    CMERegistrationPaymentDetails payment)
+        {
+            var subject = $"✅ CME Registration Confirmed | {cme.Title}";
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "CMERegistrationSuccess.html"
+            );
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+            { "USER_EMAIL", registration.EmailId },
+            { "CME_TITLE", cme.Title },
+            { "CME_ID", cme.CMEId },
+            { "CME_CREDITS", cme.Credits.ToString() },
+            { "CME_DATE", cme.StartDate.ToString("dd MMM yyyy") },
+            { "CME_LOCATION", $"{cme.Location?.City}, {cme.Location?.State}" },
+
+            { "PAYMENT_AMOUNT", payment?.Amount.ToString("0.00") },
+            { "PAYMENT_STATUS", payment?.Status.ToString() },
+            { "TRANSACTION_ID", payment?.TransactionId },
+
+            { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Not Attended" },
+            { "REGISTERED_ON", registration.CreatedOn.ToString("dd MMM yyyy hh:mm tt") }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
+        }
+
     }
 }

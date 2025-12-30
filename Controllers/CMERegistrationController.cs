@@ -20,7 +20,7 @@ namespace CME.Controllers
         {
             _cmeRegistrationService = cmeRegistrationService;
         }
-        //[Authorize]
+        [Authorize]
         [HttpPost("registerCME")]
         public async Task<IActionResult> RegisterForCME([FromBody] CMERegistrationByUser registrationInfo)
         {
@@ -76,9 +76,9 @@ namespace CME.Controllers
             var updated = await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
 
             if (!updated)
-                return NotFound("Registration or payment not found for {dto.CMEId}.{dto.EmailId}");
+                return NotFound($"Registration or payment not found for {dto.CMEId}.{dto.EmailId}");
 
-            return Ok($"Status updated successfully for {dto.CMEId}.{dto.EmailId}");
+            return Ok($"Status updated successfully for CME- {dto.CMEId}. Email- {dto.EmailId}");
         }
     }
 }

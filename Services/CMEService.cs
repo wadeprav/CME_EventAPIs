@@ -1,9 +1,11 @@
 ﻿using CME.Interfaces;
 using CME.Model;
-using MongoDB.Driver;
+using CME.Utilities;
 using Microsoft.Extensions.Configuration;
+using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace CME.Services
@@ -42,6 +44,10 @@ namespace CME.Services
             try
             {
                 _cmes.InsertOne(cmeEvent);
+
+                // 🔔 Email after CME creation
+                SendCMEEventEmail(cmeEvent, "Added");
+
                 return true;
             }
             catch (MongoWriteException ex)
@@ -238,6 +244,17 @@ namespace CME.Services
                 .Set(c => c.PaymentDetails, dto.PaymentDetails);
 
             var result = _cmes.UpdateOne(filter, update);
+
+            // ✅ Fetch updated CME (IMPORTANT)
+            var updatedCme = _cmes
+                .Find(c => c.CMEId == cmeId)
+                .FirstOrDefault();
+
+            if (updatedCme != null)
+            {
+                SendCMEEventEmail(updatedCme, "Updated");
+            }
+
             return result.ModifiedCount > 0;
         }
         public bool IsDuplicateCME(CMEModel cme)
@@ -284,6 +301,54 @@ namespace CME.Services
                 throw new Exception("Failed to delete all CME events.", ex);
             }
         }
+        private void SendCMEEventEmail(
+    CMEModel cme,
+    string actionType // Added / Updated
+)
+        {
+            var subject = $"📢 CME {actionType}: {cme.Title}";
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "CMEEventNotification.html"
+            );
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+            { "ACTION_TITLE", $"CME {actionType}" },
+            { "ACTION_TYPE", actionType.ToLower() },
+
+            { "CME_TITLE", cme.Title },
+            { "CME_ID", cme.CMEId },
+            { "CME_CREDITS", cme.Credits.ToString() },
+            { "REGISTERED_SEATS", cme.RegisteredSeats.ToString() },
+            { "TOTAL_SEATS", cme.TotalSeats.ToString() },
+            { "CME_STATUS", cme.IsActive ? "Active" : "Inactive" },
+
+            { "START_DATE", cme.StartDate.ToString("dd MMM yyyy") },
+            { "END_DATE", cme.EndDate.ToString("dd MMM yyyy") },
+            { "START_TIME", cme.StartTime },
+            { "END_TIME", cme.EndTime },
+
+            { "CME_LOCATION",
+                $"{cme.Location?.Address}, {cme.Location?.City}, {cme.Location?.State}, {cme.Location?.Country}" },
+
+            { "ORGANIZER_NAME", cme.Organizer?.Organization },
+            { "ORGANIZER_EMAIL", cme.Organizer?.Email },
+            { "ORGANIZER_PHONE", cme.Organizer?.Phone },
+
+            { "CONTACT_NAME", cme.Contact?.Name },
+            { "CONTACT_PHONE", cme.Contact?.PhoneNumber },
+            { "CONTACT_EMAIL", cme.Contact?.Email }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
+        }
+
 
     }
 }
