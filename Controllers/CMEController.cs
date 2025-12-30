@@ -75,20 +75,8 @@ namespace CME.Controllers
             return Ok(result);
         }
 
-        //// ================= GET CME BY CME ID =================
-        //[HttpGet("cme/{cmeId}")]
-        //public ActionResult<CMEModel> GetEventById(string cmeId)
-        //{
-        //    var cmeEvent = _repository.GetCMEByCmeId(cmeId);
-
-        //    if (cmeEvent == null)
-        //        return NotFound(new { message = "CME event not found" });
-
-        //    return Ok(cmeEvent);
-        //}
-
         // ================= ADD CME (ADMIN) =================
-        //[Authorize]
+        [Authorize]
         [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
@@ -167,7 +155,7 @@ namespace CME.Controllers
             });
         }
 
-        //[Authorize]
+        [Authorize]
         [HttpDelete("admin/cme/{cmeId}/delete")]
         public IActionResult DeleteCME(string cmeId)
         {

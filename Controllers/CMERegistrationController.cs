@@ -20,6 +20,7 @@ namespace CME.Controllers
         {
             _cmeRegistrationService = cmeRegistrationService;
         }
+        
         [Authorize]
         [HttpPost("registerCME")]
         public async Task<IActionResult> RegisterForCME([FromBody] CMERegistrationByUser registrationInfo)
@@ -52,11 +53,10 @@ namespace CME.Controllers
         /// <summary>
         /// Get CME registration details by user email
         /// </summary>
-        //[Authorize]
         [HttpGet("GetCMERegistrationByUserByCME")]
         public async Task<ActionResult<List<CMERegistrationByUser>>> GetByUser(
-    [FromQuery] string? emailId,
-    [FromQuery] string? cmeId)
+                [FromQuery] string? emailId,
+                [FromQuery] string? cmeId)
         {
             var result = await _cmeRegistrationService
                 .GetCMERegistrationByUserByCME(emailId, cmeId);
@@ -66,6 +66,8 @@ namespace CME.Controllers
 
             return Ok(result);
         }
+
+        [Authorize]
         [HttpPatch("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
             [FromBody] UpdateCMEStatusDto dto)

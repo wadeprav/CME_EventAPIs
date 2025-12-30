@@ -20,7 +20,7 @@ namespace CME.Controllers
         {
             _userRepository = userRepository;
         }
-        //[Authorize]
+        
         [HttpGet("GetAllUsers")]
         public async Task<ActionResult<IEnumerable<User>>> GetAll()
         {
