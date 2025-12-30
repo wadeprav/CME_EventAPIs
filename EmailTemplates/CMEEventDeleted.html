@@ -1,0 +1,95 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CME Event Deleted</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, Helvetica, sans-serif;">
+
+    <!-- Outer Wrapper -->
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f8; padding:30px 0;">
+        <tr>
+            <td align="center">
+
+                <!-- Main Card -->
+                <table width="650" cellpadding="0" cellspacing="0"
+                       style="background-color:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="background:#dc3545; padding:25px; text-align:center;">
+                            <h1 style="margin:0; color:#ffffff; font-size:26px;">
+                                ❌ CME Event Deleted
+                            </h1>
+                            <p style="margin:8px 0 0; color:#fde2e2; font-size:14px;">
+                                CME Management Notification
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding:30px; color:#333333; font-size:15px; line-height:1.6;">
+
+                            <p>Hello,</p>
+
+                            <p>
+                                This is to inform you that the following
+                                <strong>Continuing Medical Education (CME)</strong> event has been
+                                <strong style="color:#dc3545;">permanently deleted</strong>
+                                from the system.
+                            </p>
+
+                            <!-- CME DETAILS -->
+                            <table width="100%" cellpadding="10" cellspacing="0"
+                                   style="background:#f8fafc; border:1px solid #e1e5ea; border-radius:6px; margin:20px 0;">
+                                <tr>
+                                    <td colspan="2" style="font-weight:bold; color:#dc3545;">
+                                        📘 Deleted CME Details
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td width="35%"><strong>Title</strong></td>
+                                    <td>{{CME_TITLE}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>CME ID</strong></td>
+                                    <td>{{CME_ID}}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Deleted On</strong></td>
+                                    <td>{{DELETED_ON}}</td>
+                                </tr>
+                            </table>
+
+                            <p>
+                                If this deletion was unintentional or you need further clarification,
+                                please contact the CME administration team immediately.
+                            </p>
+
+                            <p style="margin-top:25px;">
+                                Regards,<br>
+                                <strong>CME Management System</strong>
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background:#f1f3f5; padding:18px; text-align:center; font-size:12px; color:#666;">
+                            © {{CURRENT_YEAR}} CME Management System. All rights reserved.<br>
+                            This is an automated notification. Please do not reply.
+                        </td>
+                    </tr>
+
+                </table>
+                <!-- End Main Card -->
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

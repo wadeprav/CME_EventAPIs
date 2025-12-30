@@ -1,5 +1,4 @@
-﻿using CME.Model;
-using MongoDB.Bson;
+﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
@@ -7,6 +6,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CME.Model
 {
+    // =====================================================
+    // CME MAIN MODEL
+    // =====================================================
     public class CMEModel
     {
         public CMEModel()
@@ -15,60 +17,78 @@ namespace CME.Model
             IsActive = true;
             RegisteredSeats = 0;
         }
+
         private static string GenerateCMEId()
-        {
-            return $"CME_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
-        }
-        // ===== Mongo Id =====
+            => $"CME_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+
+        // =========================
+        // Mongo Identity
+        // =========================
         [BsonId]
         [BsonRepresentation(BsonType.ObjectId)]
         public string Id { get; set; }
 
-        // ===== BASIC DETAILS =====
-        [Required(ErrorMessage = "CMEId is required")]
+        // =========================
+        // Basic Details
+        // =========================
+        [Required]
         [BsonElement("CMEId")]
         public string CMEId { get; set; }
+
         public string Title { get; set; }
         public string Description { get; set; }
 
-        // ===== SPECIALITY & CATEGORY =====
+        // =========================
+        // Classification
+        // =========================
         public List<string> Speciality { get; set; }
         public List<string> CMECategories { get; set; }
 
-        // ===== DATE & TIME =====
+        // =========================
+        // Date & Time
+        // =========================
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string StartTime { get; set; }
         public string EndTime { get; set; }
 
-        // ===== LOCATION =====
+        // =========================
+        // Location
+        // =========================
         public Location Location { get; set; }
 
-        // ===== REGISTRATION & FEES =====
+        // =========================
+        // Registration
+        // =========================
         public List<RegistrationFee> RegistrationFees { get; set; }
         public int Credits { get; set; }
         public int TotalSeats { get; set; }
         public int RegisteredSeats { get; set; }
 
-        // UI specific (per user)
+        // =========================
+        // Status
+        // =========================
         public bool IsActive { get; set; }
 
-        // ===== SCHEDULE =====
+        // =========================
+        // Schedule (Speakers nested)
+        // =========================
         public List<Schedule> Schedule { get; set; }
 
-        // ===== SPEAKERS =====
-        public List<Speaker> Speakers { get; set; }
-
-        // ===== ORGANIZER =====
+        // =========================
+        // Organizer & Contact
+        // =========================
         public Organizer Organizer { get; set; }
-
-        // ===== CONTACT =====
         public Contact Contact { get; set; }
 
-        // ===== PAYMENT DETAILS =====
+        // =========================
+        // Payment
+        // =========================
         public PaymentDetails PaymentDetails { get; set; }
 
-        // ===== ADDITIONAL INFORMATION =====
+        // =========================
+        // Additional Info
+        // =========================
         public List<string> AdditionalInformation { get; set; }
     }
 
@@ -85,9 +105,9 @@ namespace CME.Model
 
     public class RegistrationFee
     {
-        public string Category { get; set; }       // Student / Doctor / Delegate
+        public string Category { get; set; }
         public decimal Price { get; set; }
-        public string Rule { get; set; }           // Early Bird / Regular
+        public string Rule { get; set; }
         public decimal DiscountPercent { get; set; }
     }
 
@@ -96,6 +116,9 @@ namespace CME.Model
         public DateTime Date { get; set; }
         public string Time { get; set; }
         public string Topics { get; set; }
+
+        // 🔥 Speakers per session
+        public List<Speaker> Speaker { get; set; }
     }
 
     public class Speaker
@@ -114,7 +137,7 @@ namespace CME.Model
         public string Email { get; set; }
         public string Phone { get; set; }
         public string Website { get; set; }
-        public string Committee { get; set; } // Optional
+        public string Committee { get; set; }
     }
 
     public class Contact
@@ -132,31 +155,38 @@ namespace CME.Model
         public string UPICode { get; set; }
         public DateTime Date { get; set; }
     }
-}
 
-public class CMEUpdateDTO
-{
-    public string Title { get; set; }
-    public string Description { get; set; }
+    // =====================================================
+    // UPDATE DTO (API ONLY)
+    // =====================================================
+    public class CMEUpdateDTO
+    {
+        public string Title { get; set; }
+        public string Description { get; set; }
 
-    public DateTime? StartDate { get; set; }
-    public DateTime? EndDate { get; set; }
-    public string? StartTime { get; set; }
-    public string? EndTime { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
 
-    public int Credits { get; set; }
-    public int TotalSeats { get; set; }
+        public string StartTime { get; set; }
+        public string EndTime { get; set; }
 
-    public Location Location { get; set; }
-    public List<RegistrationFee> RegistrationFees { get; set; }
-    public List<string> CMECategories { get; set; }
-    public List<string> Speciality { get; set; }
+        public int? Credits { get; set; }
+        public int? TotalSeats { get; set; }
 
-    public List<string> AdditionalInformation { get; set; }
-    public List<Schedule> Schedule { get; set; }
-    public List<Speaker> Speakers { get; set; }
+        public Location Location { get; set; }
+        public List<RegistrationFee> RegistrationFees { get; set; }
 
-    public Organizer Organizer { get; set; }
-    public Contact Contact { get; set; }
-    public PaymentDetails PaymentDetails { get; set; }
+        public List<string> CMECategories { get; set; }
+        public List<string> Speciality { get; set; }
+
+        // 🔥 THIS REPLACES EVERYTHING
+        public List<Schedule> Schedule { get; set; }
+
+        public Organizer Organizer { get; set; }
+        public Contact Contact { get; set; }
+
+        public PaymentDetails PaymentDetails { get; set; }
+        public bool? IsActive { get; set; }
+    }
+
 }

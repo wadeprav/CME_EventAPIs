@@ -144,28 +144,41 @@ namespace CME.Services
         {
             try
             {
-                    var filter = Builders<CMERegistrationByUser>.Filter.And(
-                            Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
-                            Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId.ToLower())
-                        );
+                var filter = Builders<CMERegistrationByUser>.Filter.And(
+                        Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
+                        Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId.ToLower())
+                    );
 
-                    var update = Builders<CMERegistrationByUser>.Update
-                        .Set("paymentDetails.$[p].status", dto.PaymentStatus)
-                        .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
-                        .Set("updatedOn", DateTime.UtcNow);
+                var update = Builders<CMERegistrationByUser>.Update
+                    .Set("paymentDetails.$[p].status", dto.PaymentStatus)
+                    .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
+                    .Set("updatedOn", DateTime.UtcNow);
 
-                    var options = new UpdateOptions
+                var options = new UpdateOptions
+                {
+                    ArrayFilters = new[]
                     {
-                        ArrayFilters = new[]
-                        {
                     new BsonDocumentArrayFilterDefinition<BsonDocument>(
                     new BsonDocument("p.transactionId", dto.TransactionId)
                     )
                 }
                 };
 
-                    var result = await _registrations.UpdateOneAsync(filter, update, options);
-                    return result.ModifiedCount > 0;
+                var result = await _registrations.UpdateOneAsync(filter, update, options);
+                if (result.ModifiedCount == 0)
+                    return false;
+
+                // ✅ Fetch updated registration
+                var registration = await _registrations
+                    .Find(filter)
+                    .FirstOrDefaultAsync();
+
+                if (registration != null)
+                {
+                    SendRegistrationUpdateEmail(registration, dto);
+                }
+
+                return true;
             }
             catch (MongoException mongoEx)
             {
@@ -210,6 +223,40 @@ namespace CME.Services
 
             { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Not Attended" },
             { "REGISTERED_ON", registration.CreatedOn.ToString("dd MMM yyyy hh:mm tt") }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
+        }
+        private void SendRegistrationUpdateEmail(
+    CMERegistrationByUser registration,
+    UpdateCMEStatusDto dto)
+        {
+            var subject = "📢 CME Registration Status Updated";
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "CMERegistrationUpdate.html"
+            );
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+            { "USER_EMAIL", registration.EmailId },
+            { "CME_ID", registration.CMEId },
+            { "PAYMENT_STATUS", dto.PaymentStatus.ToString() },
+            { "TRANSACTION_ID", dto.TransactionId },
+            {
+                "ATTENDANCE_STATUS",
+                dto.IsCMEAttended ? "Attended" : "Not Attended"
+            },
+            {
+                "UPDATED_ON",
+                DateTime.UtcNow.ToString("dd MMM yyyy, hh:mm tt")
+            },
+            { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
                 }
             );
 

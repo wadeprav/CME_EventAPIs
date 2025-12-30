@@ -73,26 +73,26 @@ namespace CME.Services
 
         // ================= GET ALL CME =================
         public IEnumerable<CMEModel> GetAllCME(
-            string cmeId,
-             string title,
-             string speciality,
-             string cmeCategories,
-             DateTime? startDateFrom,
-             DateTime? startDateTo,
-             int? creditsMin,
-             int? creditsMax,
-             string address,
-             string city,
-             string state,
-             string country,
-             string zipCode,
-             bool? isActive,
-             string speakerNames,
-             string speakerSpecialities,
-             bool? isKeySpeaker,
-             string organizerName,
-             string organizerEmail
-         )
+     string cmeId,
+     string title,
+     string speciality,
+     string cmeCategories,
+     DateTime? startDateFrom,
+     DateTime? startDateTo,
+     int? creditsMin,
+     int? creditsMax,
+     string address,
+     string city,
+     string state,
+     string country,
+     string zipCode,
+     bool? isActive,
+     string speakerNames,
+     string speakerSpecialities,
+     bool? isKeySpeaker,
+     string organizerName,
+     string organizerEmail
+ )
         {
             var filter = Builders<CMEModel>.Filter.Empty;
 
@@ -102,22 +102,18 @@ namespace CME.Services
                     : v.Split(',').Select(x => x.Trim()).ToArray();
 
             // ===== CME ID =====
-            if (!string.IsNullOrWhiteSpace(title))
-            {
+            if (!string.IsNullOrWhiteSpace(cmeId))
                 filter &= Builders<CMEModel>.Filter.Regex(
-                    "CMEId",
+                    x => x.CMEId,
                     new MongoDB.Bson.BsonRegularExpression(cmeId, "i")
                 );
-            }
 
             // ===== TITLE =====
             if (!string.IsNullOrWhiteSpace(title))
-            {
                 filter &= Builders<CMEModel>.Filter.Regex(
-                    "Title",
+                    x => x.Title,
                     new MongoDB.Bson.BsonRegularExpression(title, "i")
                 );
-            }
 
             // ===== SPECIALITY =====
             var specialities = Split(speciality);
@@ -164,17 +160,23 @@ namespace CME.Services
             if (!string.IsNullOrWhiteSpace(zipCode))
                 filter &= Builders<CMEModel>.Filter.Eq("Location.ZipCode", zipCode);
 
-            // ===== REGISTRATION FLAG =====
+            // ===== STATUS =====
             if (isActive.HasValue)
                 filter &= Builders<CMEModel>.Filter.Eq(x => x.IsActive, isActive.Value);
 
-            // ===== SPEAKERS (LIST<Speaker>) =====
+            // =====================================================
+            // 🔥 SPEAKER FILTERS (Schedule → Speakers)
+            // =====================================================
+
             var spNames = Split(speakerNames);
             if (spNames.Any())
             {
                 filter &= Builders<CMEModel>.Filter.ElemMatch(
-                    x => x.Speakers,
-                    Builders<Speaker>.Filter.In(s => s.Name, spNames)
+                    x => x.Schedule,
+                    Builders<Schedule>.Filter.ElemMatch(
+                        s => s.Speaker,
+                        Builders<Speaker>.Filter.In(sp => sp.Name, spNames)
+                    )
                 );
             }
 
@@ -182,16 +184,22 @@ namespace CME.Services
             if (spSpecs.Any())
             {
                 filter &= Builders<CMEModel>.Filter.ElemMatch(
-                    x => x.Speakers,
-                    Builders<Speaker>.Filter.In(s => s.Speciality, spSpecs)
+                    x => x.Schedule,
+                    Builders<Schedule>.Filter.ElemMatch(
+                        s => s.Speaker,
+                        Builders<Speaker>.Filter.In(sp => sp.Speciality, spSpecs)
+                    )
                 );
             }
 
             if (isKeySpeaker.HasValue)
             {
                 filter &= Builders<CMEModel>.Filter.ElemMatch(
-                    x => x.Speakers,
-                    Builders<Speaker>.Filter.Eq(s => s.IsKeySpeaker, isKeySpeaker.Value)
+                    x => x.Schedule,
+                    Builders<Schedule>.Filter.ElemMatch(
+                        s => s.Speaker,
+                        Builders<Speaker>.Filter.Eq(sp => sp.IsKeySpeaker, isKeySpeaker.Value)
+                    )
                 );
             }
 
@@ -210,6 +218,7 @@ namespace CME.Services
             return _cmes.Find(filter).ToList();
         }
 
+
         // ================= GET CME BY CME ID =================
         public CMEModel GetCMEByCmeId(string cmeId)
         {
@@ -221,34 +230,72 @@ namespace CME.Services
         // ================= UPDATE CME =================
         public bool UpdateCME(string cmeId, CMEUpdateDTO dto)
         {
-            var filter = Builders<CMEModel>.Filter.Eq(c => c.CMEId, cmeId);
+            if (string.IsNullOrWhiteSpace(cmeId))
+                throw new ArgumentException("CME ID is required.");
 
-            var update = Builders<CMEModel>.Update
-                .Set(c => c.Title, dto.Title)
-                .Set(c => c.Description, dto.Description)
-                .Set(c => c.StartDate, dto.StartDate)
-                .Set(c => c.EndDate, dto.EndDate)
-                .Set(c => c.StartTime, dto.StartTime)
-                .Set(c => c.EndTime, dto.EndTime)
-                .Set(c => c.Credits, dto.Credits)
-                .Set(c => c.Location, dto.Location)
-                .Set(c => c.RegistrationFees, dto.RegistrationFees)
-                .Set(c => c.TotalSeats, dto.TotalSeats)
-                .Set(c => c.CMECategories, dto.CMECategories)
-                .Set(c => c.Speciality, dto.Speciality)
-                .Set(c => c.AdditionalInformation, dto.AdditionalInformation)
-                .Set(c => c.Schedule, dto.Schedule)
-                .Set(c => c.Speakers, dto.Speakers)
-                .Set(c => c.Organizer, dto.Organizer)
-                .Set(c => c.Contact, dto.Contact)
-                .Set(c => c.PaymentDetails, dto.PaymentDetails);
+            var filter = Builders<CMEModel>.Filter.Eq(x => x.CMEId, cmeId);
+            var updates = new List<UpdateDefinition<CMEModel>>();
 
+            if (dto.Title != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Title, dto.Title));
+
+            if (dto.Description != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Description, dto.Description));
+
+            if (dto.StartDate.HasValue)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.StartDate, dto.StartDate.Value));
+
+            if (dto.EndDate.HasValue)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.EndDate, dto.EndDate.Value));
+
+            if (dto.StartTime != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.StartTime, dto.StartTime));
+
+            if (dto.EndTime != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.EndTime, dto.EndTime));
+
+            if (dto.Credits.HasValue)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Credits, dto.Credits.Value));
+
+            if (dto.TotalSeats.HasValue)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.TotalSeats, dto.TotalSeats.Value));
+
+            if (dto.Location != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Location, dto.Location));
+
+            if (dto.RegistrationFees != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.RegistrationFees, dto.RegistrationFees));
+
+            if (dto.CMECategories != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.CMECategories, dto.CMECategories));
+
+            if (dto.Speciality != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Speciality, dto.Speciality));
+
+            // 🔥 REPLACE ENTIRE SCHEDULE (SPEAKERS INCLUDED)
+            if (dto.Schedule != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Schedule, dto.Schedule));
+
+            if (dto.Organizer != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Organizer, dto.Organizer));
+
+            if (dto.Contact != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.Contact, dto.Contact));
+
+            if (dto.PaymentDetails != null)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.PaymentDetails, dto.PaymentDetails));
+
+            if (dto.IsActive.HasValue)
+                updates.Add(Builders<CMEModel>.Update.Set(x => x.IsActive, dto.IsActive.Value));
+
+            if (!updates.Any())
+                throw new InvalidOperationException("No fields provided for update.");
+
+            var update = Builders<CMEModel>.Update.Combine(updates);
             var result = _cmes.UpdateOne(filter, update);
 
-            // ✅ Fetch updated CME (IMPORTANT)
-            var updatedCme = _cmes
-                .Find(c => c.CMEId == cmeId)
-                .FirstOrDefault();
+            // ✅ FETCH UPDATED CME FOR EMAIL (IMPORTANT)
+            var updatedCme = _cmes.Find(x => x.CMEId == cmeId).FirstOrDefault();
 
             if (updatedCme != null)
             {
@@ -257,6 +304,8 @@ namespace CME.Services
 
             return result.ModifiedCount > 0;
         }
+
+
         public bool IsDuplicateCME(CMEModel cme)
         {
             return _cmes.Find(x =>
@@ -275,7 +324,7 @@ namespace CME.Services
             if (string.IsNullOrWhiteSpace(cmeId))
                 throw new ArgumentException("CME ID is required.");
 
-            // Find CME first (to get title for message)
+            // 🔍 Fetch CME before delete (for email data)
             var cme = _cmes.Find(x => x.CMEId == cmeId).FirstOrDefault();
 
             if (cme == null)
@@ -284,8 +333,43 @@ namespace CME.Services
             deletedTitle = cme.Title;
 
             var deleteResult = _cmes.DeleteOne(x => x.CMEId == cmeId);
-            return deleteResult.DeletedCount > 0;
+
+            if (deleteResult.DeletedCount > 0)
+            {
+                // 🔔 Send deletion email
+                SendCMEDeletedEmail(cme);
+                return true;
+            }
+
+            return false;
         }
+
+        private void SendCMEDeletedEmail(CMEModel cme)
+        {
+            if (cme == null) return;
+
+            var subject = $"❌ CME Deleted: {cme.Title}";
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "CMEEventDeleted.html"
+            );
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+            { "CME_TITLE", cme.Title },
+            { "CME_ID", cme.CMEId },
+            { "DELETED_ON", DateTime.UtcNow.ToString("dd MMM yyyy HH:mm") },
+            { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
+        }
+
         public bool DeleteAllCMEs(out long deletedCount)
         {
             deletedCount = 0;
@@ -301,10 +385,7 @@ namespace CME.Services
                 throw new Exception("Failed to delete all CME events.", ex);
             }
         }
-        private void SendCMEEventEmail(
-    CMEModel cme,
-    string actionType // Added / Updated
-)
+        private void SendCMEEventEmail(CMEModel cme, string actionType)
         {
             var subject = $"📢 CME {actionType}: {cme.Title}";
 
@@ -333,8 +414,10 @@ namespace CME.Services
             { "START_TIME", cme.StartTime },
             { "END_TIME", cme.EndTime },
 
-            { "CME_LOCATION",
-                $"{cme.Location?.Address}, {cme.Location?.City}, {cme.Location?.State}, {cme.Location?.Country}" },
+            {
+                "CME_LOCATION",
+                $"{cme.Location?.Address}, {cme.Location?.City}, {cme.Location?.State}, {cme.Location?.Country}"
+            },
 
             { "ORGANIZER_NAME", cme.Organizer?.Organization },
             { "ORGANIZER_EMAIL", cme.Organizer?.Email },
@@ -342,13 +425,14 @@ namespace CME.Services
 
             { "CONTACT_NAME", cme.Contact?.Name },
             { "CONTACT_PHONE", cme.Contact?.PhoneNumber },
-            { "CONTACT_EMAIL", cme.Contact?.Email }
+            { "CONTACT_EMAIL", cme.Contact?.Email },
+
+            // ✅ REQUIRED BY TEMPLATE FOOTER
+            { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
                 }
             );
 
             EmailSender.SendEmail(subject, htmlBody);
         }
-
-
     }
 }

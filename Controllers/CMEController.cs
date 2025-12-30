@@ -88,7 +88,7 @@ namespace CME.Controllers
         //}
 
         // ================= ADD CME (ADMIN) =================
-        [Authorize]
+        //[Authorize]
         [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
@@ -167,7 +167,7 @@ namespace CME.Controllers
             });
         }
 
-        [Authorize]
+        //[Authorize]
         [HttpDelete("admin/cme/{cmeId}/delete")]
         public IActionResult DeleteCME(string cmeId)
         {
