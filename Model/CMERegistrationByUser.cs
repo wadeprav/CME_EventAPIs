@@ -79,6 +79,9 @@ namespace CME.Model
 
         [BsonElement("issuedBy")]
         public string IssuedBy { get; set; }
+
+        [BsonElement("attachments")]
+        public List<CMECertificateAttachment> Attachments { get; set; }
     }
 
     // ======================================================
@@ -137,4 +140,22 @@ namespace CME.Model
 
         public bool IsCMEAttended { get; set; }
     }
+
+    public class CMECertificateAttachment
+    {
+        [Required]
+        [BsonElement("fileName")]
+        public string FileName { get; set; }
+
+        [Required]
+        [BsonElement("fileUrl")]
+        public string FileUrl { get; set; }
+
+        [BsonElement("fileType")]
+        public string FileType { get; set; } // pdf, jpg, png
+
+        [BsonElement("uploadedOn")]
+        public DateTime UploadedOn { get; set; } = DateTime.UtcNow;
+    }
+
 }

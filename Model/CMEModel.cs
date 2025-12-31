@@ -115,6 +115,9 @@ namespace CME.Model
     {
         public DateTime Date { get; set; }
         public string Time { get; set; }
+        public string StartTime { get; set; }
+
+        public string EndTime { get; set; }
         public string Topics { get; set; }
 
         // 🔥 Speakers per session
