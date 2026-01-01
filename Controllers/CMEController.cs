@@ -76,7 +76,7 @@ namespace CME.Controllers
         }
 
         // ================= ADD CME (ADMIN) =================
-        [Authorize]
+        //[Authorize]
         [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
@@ -128,7 +128,7 @@ namespace CME.Controllers
         }
 
         // ================= UPDATE CME (ADMIN) =================
-        [Authorize]
+        //[Authorize]
         [HttpPut("admin/cme/{cmeId}/update")]
         public IActionResult UpdateEvent(
             string cmeId,

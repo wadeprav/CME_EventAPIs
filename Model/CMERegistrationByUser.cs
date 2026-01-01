@@ -143,19 +143,19 @@ namespace CME.Model
 
     public class CMECertificateAttachment
     {
-        [Required]
         [BsonElement("fileName")]
         public string FileName { get; set; }
 
-        [Required]
         [BsonElement("fileUrl")]
         public string FileUrl { get; set; }
 
         [BsonElement("fileType")]
-        public string FileType { get; set; } // pdf, jpg, png
+        public string FileType { get; set; }
+
+        [BsonElement("fileSize")]
+        public long FileSize { get; set; }
 
         [BsonElement("uploadedOn")]
         public DateTime UploadedOn { get; set; } = DateTime.UtcNow;
     }
-
 }

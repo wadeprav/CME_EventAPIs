@@ -1,6 +1,7 @@
 ﻿using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
+using Microsoft.AspNetCore.Http;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using System;
@@ -16,42 +17,54 @@ namespace CME.Services
         private readonly IMongoCollection<CMERegistrationByUser> _registrations;
         private readonly IMongoCollection<CMEModel> _cmes;
 
+        // ======================================================
+        // FILE VALIDATION CONFIG
+        // ======================================================
+        private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
+
+        private static readonly HashSet<string> AllowedExtensions =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ".pdf", ".jpg", ".jpeg", ".png"
+            };
+
         public CMERegistrationService(IMongoClient client, string databaseName)
         {
             var db = client.GetDatabase(databaseName);
-
             _registrations = db.GetCollection<CMERegistrationByUser>("cme_registration");
             _cmes = db.GetCollection<CMEModel>("cmes");
         }
 
         // ======================================================
-        // REGISTER USER FOR CME (ATOMIC + SAFE)
+        // REGISTER USER FOR CME
         // ======================================================
         public async Task<bool> RegisterUserForCME(CMERegistrationByUser registration)
         {
             if (registration == null)
-                throw new ArgumentNullException(nameof(registration));
+                throw new ArgumentNullException(
+                    nameof(registration),
+                    "Registration failed | Request body is null.");
 
-            if (string.IsNullOrEmpty(registration.CMEId) ||
-                string.IsNullOrEmpty(registration.EmailId))
-                throw new ArgumentException("CMEId and EmailId are required.");
+            if (string.IsNullOrWhiteSpace(registration.CMEId) ||
+                string.IsNullOrWhiteSpace(registration.EmailId))
+                throw new ArgumentException(
+                    "Registration failed | CMEId or EmailId missing.");
 
             registration.EmailId = registration.EmailId.ToLower();
-
-            // 🔒 HARD OVERRIDE — client value is ignored
             registration.IsCMEAttended = false;
 
-            var alreadyRegistered = await _registrations.Find(x =>
+            var exists = await _registrations.Find(x =>
                 x.CMEId == registration.CMEId &&
                 x.EmailId == registration.EmailId
             ).AnyAsync();
 
-            if (alreadyRegistered)
-                throw new InvalidOperationException("User already registered for this CME.");
+            if (exists)
+                throw new InvalidOperationException(
+                    "Registration failed | User already registered.");
 
-            var seatReserved = await IncrementRegisteredSeatsAsync(registration.CMEId);
-            if (!seatReserved)
-                throw new InvalidOperationException("CME is full.");
+            if (!await IncrementRegisteredSeatsAsync(registration.CMEId))
+                throw new InvalidOperationException(
+                    "Registration failed | CME seats are full.");
 
             try
             {
@@ -61,60 +74,277 @@ namespace CME.Services
                 if (registration.CMECertificateDetails == null)
                     registration.CMECertificateDetails = new List<CMECertificateDetails>();
 
-                registration.IsCMEAttended = false;
-
                 await _registrations.InsertOneAsync(registration);
 
-                // 🔔 Send confirmation email (IMPORTANT VALUES)
                 var cme = await _cmes.Find(x => x.CMEId == registration.CMEId).FirstAsync();
-                var payment = registration.PaymentDetails.FirstOrDefault();
-                SendCMERegistrationEmail(registration, cme, payment);
+                SendCMERegistrationEmail(registration, cme, registration.PaymentDetails.FirstOrDefault());
+
                 return true;
             }
-            catch (MongoWriteException ex)
+            catch
             {
                 await RollbackSeatIncrement(registration.CMEId);
-                throw new Exception("Failed to register user for CME.", ex);
+                throw;
             }
         }
 
         // ======================================================
-        // GET REGISTRATIONS (BY EMAIL / CME)
+        // GET REGISTRATIONS
         // ======================================================
         public async Task<List<CMERegistrationByUser>> GetCMERegistrationByUserByCME(
-    string? emailId = null,
-    string? cmeId = null)
+            string emailId = null,
+            string cmeId = null)
         {
             var filters = new List<FilterDefinition<CMERegistrationByUser>>();
 
             if (!string.IsNullOrWhiteSpace(emailId))
-            {
                 filters.Add(
                     Builders<CMERegistrationByUser>.Filter.Eq(
-                        x => x.EmailId, emailId.ToLower()
-                    )
-                );
-            }
+                        x => x.EmailId, emailId.ToLower()));
 
             if (!string.IsNullOrWhiteSpace(cmeId))
-            {
                 filters.Add(
                     Builders<CMERegistrationByUser>.Filter.Eq(
-                        x => x.CMEId, cmeId
-                    )
-                );
-            }
+                        x => x.CMEId, cmeId));
 
-            // ✅ If no filters → return all documents
-            var finalFilter = filters.Any()
+            var finalFilter = filters.Count > 0
                 ? Builders<CMERegistrationByUser>.Filter.And(filters)
                 : Builders<CMERegistrationByUser>.Filter.Empty;
 
-            return await _registrations.Find(finalFilter).ToListAsync();
+            return await _registrations
+                .Find(finalFilter)
+                .SortByDescending(x => x.CreatedOn)
+                .ToListAsync();
         }
 
         // ======================================================
-        // ATOMIC +1 SEAT RESERVATION
+        // UPDATE PAYMENT + ATTENDANCE
+        // ======================================================
+        public async Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
+        {
+            if (dto == null)
+                throw new ArgumentNullException(nameof(dto),
+                    "Update failed | Request body is null.");
+
+            dto.EmailId = dto.EmailId.ToLower();
+            dto.TransactionId = dto.TransactionId.Trim();
+
+            // ======================================================
+            // FILTER: Match CME + Email + EXACT payment transaction
+            // ======================================================
+            var filter = Builders<CMERegistrationByUser>.Filter.And(
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId),
+                Builders<CMERegistrationByUser>.Filter.ElemMatch(
+                    x => x.PaymentDetails,
+                    p => p.TransactionId == dto.TransactionId
+                )
+            );
+
+            // ======================================================
+            // UPDATE: Positional operator ($) updates matched payment
+            // ======================================================
+            var update = Builders<CMERegistrationByUser>.Update
+                .Set("paymentDetails.$.status", dto.PaymentStatus)
+                .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
+                .Set(x => x.UpdatedOn, DateTime.UtcNow);
+
+            var result = await _registrations.UpdateOneAsync(filter, update);
+
+            // ======================================================
+            // VALIDATION
+            // ======================================================
+            if (result.MatchedCount == 0)
+                throw new Exception(
+                    "Update failed | No matching registration or transaction found | Verify CMEId, EmailId, and TransactionId."
+                );
+
+            if (result.ModifiedCount == 0)
+                throw new Exception(
+                    "Update skipped | Payment status already set to the same value."
+                );
+
+            // ======================================================
+            // FETCH UPDATED DOCUMENT FOR EMAIL
+            // ======================================================
+            var registration = await _registrations
+                .Find(Builders<CMERegistrationByUser>.Filter.And(
+                    Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
+                    Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId)
+                ))
+                .FirstOrDefaultAsync();
+
+            if (registration != null)
+                SendRegistrationUpdateEmail(registration, dto);
+
+            return true;
+        }
+
+
+        // ======================================================
+        // UPLOAD CERTIFICATE ATTACHMENTS
+        // ======================================================
+        public async Task<bool> AddCertificateAttachmentsAsync(
+            string cmeId,
+            string emailId,
+            string certificateNumber,
+            IFormFileCollection files)
+        {
+            emailId = emailId.ToLower();
+
+            if (files == null || files.Count == 0)
+                throw new Exception("Upload failed | No files provided.");
+
+            var filter = Builders<CMERegistrationByUser>.Filter.And(
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, cmeId),
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, emailId)
+            );
+
+            var registration = await _registrations.Find(filter).FirstOrDefaultAsync();
+            if (registration == null)
+                throw new Exception("Upload failed | Registration not found.");
+
+            if (!registration.IsCMEAttended)
+                throw new InvalidOperationException("Upload denied | CME not attended.");
+
+            if (!IsPaymentConfirmed(registration))
+                throw new InvalidOperationException("Upload denied | Payment not confirmed.");
+
+            var certificate = registration.CMECertificateDetails
+                .FirstOrDefault(c => c.CertificateNumber == certificateNumber);
+
+            if (certificate == null)
+                throw new Exception("Upload failed | Certificate not found.");
+
+            if (certificate.Attachments == null)
+                certificate.Attachments = new List<CMECertificateAttachment>();
+
+            var uploadPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "Uploads", "CME", cmeId, emailId);
+
+            Directory.CreateDirectory(uploadPath);
+
+            var savedFiles = new List<string>();
+
+            try
+            {
+                foreach (var file in files)
+                {
+                    ValidateFile(file);
+
+                    var uniqueName = Guid.NewGuid() + "_" + file.FileName;
+                    var fullPath = Path.Combine(uploadPath, uniqueName);
+
+                    using (var fs = new FileStream(fullPath, FileMode.Create))
+                        await file.CopyToAsync(fs);
+
+                    savedFiles.Add(fullPath);
+
+                    certificate.Attachments.Add(new CMECertificateAttachment
+                    {
+                        FileName = uniqueName,
+                        FileUrl = "/Uploads/CME/" + cmeId + "/" + emailId + "/" + uniqueName,
+                        FileType = Path.GetExtension(file.FileName).TrimStart('.'),
+                        FileSize = file.Length,
+                        UploadedOn = DateTime.UtcNow
+                    });
+                }
+
+                var update = Builders<CMERegistrationByUser>.Update
+                    .Set(x => x.CMECertificateDetails, registration.CMECertificateDetails)
+                    .Set(x => x.UpdatedOn, DateTime.UtcNow);
+
+                await _registrations.UpdateOneAsync(filter, update);
+                return true;
+            }
+            catch
+            {
+                foreach (var path in savedFiles)
+                    if (File.Exists(path))
+                        File.Delete(path);
+
+                throw;
+            }
+        }
+
+        // ======================================================
+        // DELETE CERTIFICATE ATTACHMENT
+        // ======================================================
+        public async Task<bool> DeleteCertificateAttachmentAsync(
+            string cmeId,
+            string emailId,
+            string certificateNumber,
+            string fileName)
+        {
+            emailId = emailId.ToLower();
+
+            var filter = Builders<CMERegistrationByUser>.Filter.And(
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, cmeId),
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, emailId)
+            );
+
+            var registration = await _registrations.Find(filter).FirstOrDefaultAsync();
+            if (registration == null)
+                throw new Exception("Delete failed | Registration not found.");
+
+            if (!registration.IsCMEAttended || !IsPaymentConfirmed(registration))
+                throw new InvalidOperationException("Delete denied | Conditions not met.");
+
+            var certificate = registration.CMECertificateDetails
+                .FirstOrDefault(c => c.CertificateNumber == certificateNumber);
+
+            if (certificate == null)
+                throw new Exception("Delete failed | Certificate not found.");
+
+            var attachment = certificate.Attachments
+                .FirstOrDefault(a => a.FileName == fileName);
+
+            if (attachment == null)
+                throw new Exception("Delete failed | Attachment not found.");
+
+            var physicalPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                attachment.FileUrl.TrimStart('/')
+                    .Replace("/", Path.DirectorySeparatorChar.ToString()));
+
+            if (File.Exists(physicalPath))
+                File.Delete(physicalPath);
+
+            certificate.Attachments.Remove(attachment);
+
+            var update = Builders<CMERegistrationByUser>.Update
+                .Set(x => x.CMECertificateDetails, registration.CMECertificateDetails)
+                .Set(x => x.UpdatedOn, DateTime.UtcNow);
+
+            await _registrations.UpdateOneAsync(filter, update);
+            return true;
+        }
+
+        // ======================================================
+        // HELPERS
+        // ======================================================
+        private void ValidateFile(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                throw new Exception("Invalid file.");
+
+            if (file.Length > MaxFileSizeBytes)
+                throw new Exception("File exceeds 5 MB.");
+
+            var ext = Path.GetExtension(file.FileName);
+            if (!AllowedExtensions.Contains(ext))
+                throw new Exception("Invalid file type.");
+        }
+
+        private static bool IsPaymentConfirmed(CMERegistrationByUser reg)
+        {
+            return reg.PaymentDetails != null &&
+                   reg.PaymentDetails.Any(p => p.Status == PaymentStatus.Confirmed);
+        }
+
+        // ======================================================
+        // SEAT MANAGEMENT
         // ======================================================
         private async Task<bool> IncrementRegisteredSeatsAsync(string cmeId)
         {
@@ -124,79 +354,23 @@ namespace CME.Services
             );
 
             var update = Builders<CMEModel>.Update.Inc(x => x.RegisteredSeats, 1);
-
-            var result = await _cmes.UpdateOneAsync(filter, update);
-
-            return result.ModifiedCount == 1;
+            return (await _cmes.UpdateOneAsync(filter, update)).ModifiedCount == 1;
         }
 
-        // ======================================================
-        // ROLLBACK (-1 SEAT)
-        // ======================================================
         private async Task RollbackSeatIncrement(string cmeId)
         {
-            var filter = Builders<CMEModel>.Filter.Eq(x => x.CMEId, cmeId);
-            var update = Builders<CMEModel>.Update.Inc(x => x.RegisteredSeats, -1);
-
-            await _cmes.UpdateOneAsync(filter, update);
+            await _cmes.UpdateOneAsync(
+                Builders<CMEModel>.Filter.Eq(x => x.CMEId, cmeId),
+                Builders<CMEModel>.Update.Inc(x => x.RegisteredSeats, -1));
         }
-        public async Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
-        {
-            try
-            {
-                var filter = Builders<CMERegistrationByUser>.Filter.And(
-                        Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
-                        Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId.ToLower())
-                    );
 
-                var update = Builders<CMERegistrationByUser>.Update
-                    .Set("paymentDetails.$[p].status", dto.PaymentStatus)
-                    .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
-                    .Set("updatedOn", DateTime.UtcNow);
-
-                var options = new UpdateOptions
-                {
-                    ArrayFilters = new[]
-                    {
-                    new BsonDocumentArrayFilterDefinition<BsonDocument>(
-                    new BsonDocument("p.transactionId", dto.TransactionId)
-                    )
-                }
-                };
-
-                var result = await _registrations.UpdateOneAsync(filter, update, options);
-                if (result.ModifiedCount == 0)
-                    return false;
-
-                // ✅ Fetch updated registration
-                var registration = await _registrations
-                    .Find(filter)
-                    .FirstOrDefaultAsync();
-
-                if (registration != null)
-                {
-                    SendRegistrationUpdateEmail(registration, dto);
-                }
-
-                return true;
-            }
-            catch (MongoException mongoEx)
-            {
-                // 🔴 MongoDB specific error (network, write concern, etc.)
-                // log mongoEx
-                throw new Exception("Database error while updating CME status.", mongoEx);
-            }
-            catch (Exception ex)
-            {
-                // 🔴 Any other unexpected error
-                // log ex
-                throw new Exception("Failed to update CME status.", ex);
-            }
-        }
+        // ======================================================
+        // EMAILS
+        // ======================================================
         private void SendCMERegistrationEmail(
-    CMERegistrationByUser registration,
-    CMEModel cme,
-    CMERegistrationPaymentDetails payment)
+     CMERegistrationByUser registration,
+     CMEModel cme,
+     CMERegistrationPaymentDetails payment)
         {
             var subject = $"✅ CME Registration Confirmed | {cme.Title}";
 
@@ -262,6 +436,5 @@ namespace CME.Services
 
             EmailSender.SendEmail(subject, htmlBody);
         }
-
     }
 }

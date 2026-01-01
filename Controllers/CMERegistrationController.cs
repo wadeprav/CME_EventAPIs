@@ -1,8 +1,6 @@
 ﻿using CME.Interfaces;
 using CME.Model;
-using CME.Services;
-using CME.Utilities;
-using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
@@ -20,67 +18,248 @@ namespace CME.Controllers
         {
             _cmeRegistrationService = cmeRegistrationService;
         }
-        
-        [Authorize]
+
+        // ======================================================
+        // REGISTER USER FOR CME
+        // ROUTE NAME KEPT SAME: registerCME
+        // ======================================================
         [HttpPost("registerCME")]
-        public async Task<IActionResult> RegisterForCME([FromBody] CMERegistrationByUser registrationInfo)
+        public async Task<IActionResult> RegisterForCME(
+            [FromBody] CMERegistrationByUser registrationInfo)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = "Validation failed | Invalid registration data.",
+                    errors = ModelState
+                });
+
             try
             {
-                // Implement the logic to register a user for a CME event
-                bool registrationSuccess = await _cmeRegistrationService.RegisterUserForCME(registrationInfo);
+                await _cmeRegistrationService.RegisterUserForCME(registrationInfo);
 
-                if (registrationSuccess)
+                return Ok(new
                 {
-                    string message = $"CME Registration successful. CME: {registrationInfo.CMEId}. User: {registrationInfo.EmailId}";
-                    EmailSender.SendEmail("CME Registration successful", message);
-                    var successMessage = new { status = 201, message = message };
-                    return Ok(successMessage);
-                }
-                else
+                    status = 201,
+                    message = "CME registration completed successfully.",
+                    data = new
+                    {
+                        cmeId = registrationInfo.CMEId,
+                        emailId = registrationInfo.EmailId,
+                        registeredOn = DateTime.UtcNow
+                    }
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
                 {
-                    // The insertion failed
-                    var errorMessage = new { status = 400, message = "Failed to register the CME for this user." };
-                    return BadRequest(errorMessage);
-                }
+                    status = 400,
+                    message = ex.Message
+                });
             }
             catch (Exception ex)
             {
-                // Handle exceptions here
-                return StatusCode(500, $"Internal Server Error: {ex.Message}");
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = "Internal server error during CME registration.",
+                    detail = ex.Message
+                });
             }
         }
-        /// <summary>
-        /// Get CME registration details by user email
-        /// </summary>
+
+        // ======================================================
+        // GET CME REGISTRATION DETAILS
+        // ROUTE NAME KEPT SAME: GetCMERegistrationByUserByCME
+        // ======================================================
         [HttpGet("GetCMERegistrationByUserByCME")]
-        public async Task<ActionResult<List<CMERegistrationByUser>>> GetByUser(
-                [FromQuery] string? emailId,
-                [FromQuery] string? cmeId)
+        public async Task<IActionResult> GetByUser(
+            [FromQuery] string emailId,
+            [FromQuery] string cmeId)
         {
-            var result = await _cmeRegistrationService
-                .GetCMERegistrationByUserByCME(emailId, cmeId);
+            try
+            {
+                var result = await _cmeRegistrationService
+                    .GetCMERegistrationByUserByCME(emailId, cmeId);
 
-            if (result == null || result.Count == 0)
-                return NotFound("No CME registrations found");
+                if (result == null || result.Count == 0)
+                    return NotFound(new
+                    {
+                        status = 404,
+                        message = "No CME registrations found for the provided criteria.",
+                        criteria = new { emailId, cmeId }
+                    });
 
-            return Ok(result);
+                return Ok(new
+                {
+                    status = 200,
+                    message = "CME registration records retrieved successfully.",
+                    count = result.Count,
+                    data = result
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = "Failed to retrieve CME registration records.",
+                    detail = ex.Message
+                });
+            }
         }
 
-        [Authorize]
+        // ======================================================
+        // UPDATE PAYMENT STATUS & ATTENDANCE
+        // ROUTE NAME KEPT SAME: UpdateCMERegistration
+        // ======================================================
         [HttpPatch("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
             [FromBody] UpdateCMEStatusDto dto)
         {
             if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = "Validation failed | Invalid update request.",
+                    errors = ModelState
+                });
 
-            var updated = await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
+            try
+            {
+                await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
 
-            if (!updated)
-                return NotFound($"Registration or payment not found for {dto.CMEId}.{dto.EmailId}");
+                return Ok(new
+                {
+                    status = 200,
+                    message = "CME registration status updated successfully.",
+                    data = new
+                    {
+                        cmeId = dto.CMEId,
+                        emailId = dto.EmailId,
+                        paymentStatus = dto.PaymentStatus,
+                        isCMEAttended = dto.IsCMEAttended,
+                        updatedOn = DateTime.UtcNow
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = "Failed to update CME registration status.",
+                    detail = ex.Message
+                });
+            }
+        }
 
-            return Ok($"Status updated successfully for CME- {dto.CMEId}. Email- {dto.EmailId}");
+        // ======================================================
+        // UPLOAD CERTIFICATE ATTACHMENTS
+        // NEW CERTIFICATE CONTROLLER
+        // ======================================================
+        [HttpPost("UploadCertificateAttachments")]
+        public async Task<IActionResult> UploadCertificateAttachments(
+            [FromForm] string cmeId,
+            [FromForm] string emailId,
+            [FromForm] string certificateNumber,
+            [FromForm] IFormFileCollection files)
+        {
+            try
+            {
+                await _cmeRegistrationService.AddCertificateAttachmentsAsync(
+                    cmeId,
+                    emailId,
+                    certificateNumber,
+                    files
+                );
+
+                return Ok(new
+                {
+                    status = 200,
+                    message = "Certificate attachments uploaded successfully.",
+                    data = new
+                    {
+                        cmeId,
+                        emailId,
+                        certificateNumber,
+                        uploadedFileCount = files.Count,
+                        uploadedOn = DateTime.UtcNow
+                    }
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = "Failed to upload certificate attachments.",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        // ======================================================
+        // DELETE CERTIFICATE ATTACHMENT
+        // NEW CERTIFICATE CONTROLLER
+        // ======================================================
+        [HttpDelete("DeleteCertificateAttachment")]
+        public async Task<IActionResult> DeleteCertificateAttachment(
+            [FromQuery] string cmeId,
+            [FromQuery] string emailId,
+            [FromQuery] string certificateNumber,
+            [FromQuery] string fileName)
+        {
+            try
+            {
+                await _cmeRegistrationService.DeleteCertificateAttachmentAsync(
+                    cmeId,
+                    emailId,
+                    certificateNumber,
+                    fileName
+                );
+
+                return Ok(new
+                {
+                    status = 200,
+                    message = "Certificate attachment deleted successfully.",
+                    data = new
+                    {
+                        cmeId,
+                        emailId,
+                        certificateNumber,
+                        deletedFileName = fileName,
+                        deletedOn = DateTime.UtcNow
+                    }
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    status = 500,
+                    message = "Failed to delete certificate attachment.",
+                    detail = ex.Message
+                });
+            }
         }
     }
 }
