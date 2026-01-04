@@ -133,13 +133,16 @@ namespace CME.Model
         public string EmailId { get; set; }
 
         [Required]
-        public string TransactionId { get; set; }
+        public PaymentStatus PaymentStatus { get; set; }
 
         [Required]
-        public PaymentStatus PaymentStatus { get; set; }
+        public string ModeOfPayment { get; set; }
+
+        public decimal Amount { get; set; }
 
         public bool IsCMEAttended { get; set; }
     }
+
 
     public class CMECertificateAttachment
     {

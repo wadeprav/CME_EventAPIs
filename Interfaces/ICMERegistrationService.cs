@@ -10,7 +10,7 @@ namespace CME.Interfaces
         Task<bool> RegisterUserForCME(CMERegistrationByUser registrationInfo);
         Task<List<CMERegistrationByUser>> GetCMERegistrationByUserByCME(string? emailId = null, string? cmeId = null);
         Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto);
-        
+
         Task<bool> AddCertificateAttachmentsAsync(
         string cmeId,
         string emailId,

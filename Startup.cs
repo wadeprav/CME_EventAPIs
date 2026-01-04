@@ -166,6 +166,9 @@ namespace CME
             // 🔐 Register JWT service
             services.AddScoped<IJwtService, JwtService>();
 
+            // ✅ WhatsApp Notification Service (DI SAFE)
+            services.AddScoped<IWhatsAppNotificationService, WhatsAppNotificationService>();
+
 
             services.AddMemoryCache();
             services.AddCors(options =>

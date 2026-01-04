@@ -115,7 +115,7 @@ namespace CME.Controllers
         // UPDATE PAYMENT STATUS & ATTENDANCE
         // ROUTE NAME KEPT SAME: UpdateCMERegistration
         // ======================================================
-        [HttpPatch("UpdateCMERegistration")]
+        [HttpPut("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
             [FromBody] UpdateCMEStatusDto dto)
         {

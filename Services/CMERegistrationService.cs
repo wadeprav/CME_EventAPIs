@@ -123,62 +123,48 @@ namespace CME.Services
         public async Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
         {
             if (dto == null)
-                throw new ArgumentNullException(nameof(dto),
-                    "Update failed | Request body is null.");
+                throw new ArgumentNullException(nameof(dto));
 
             dto.EmailId = dto.EmailId.ToLower();
-            dto.TransactionId = dto.TransactionId.Trim();
 
-            // ======================================================
-            // FILTER: Match CME + Email + EXACT payment transaction
-            // ======================================================
             var filter = Builders<CMERegistrationByUser>.Filter.And(
                 Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
-                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId),
-                Builders<CMERegistrationByUser>.Filter.ElemMatch(
-                    x => x.PaymentDetails,
-                    p => p.TransactionId == dto.TransactionId
-                )
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId)
             );
 
-            // ======================================================
-            // UPDATE: Positional operator ($) updates matched payment
-            // ======================================================
+            var registration = await _registrations.Find(filter).FirstOrDefaultAsync()
+                ?? throw new Exception("Update failed | Registration not found.");
+
+            // ✅ Create NEW payment object
+            var newPayment = new CMERegistrationPaymentDetails
+            {
+                Amount = dto.Amount,
+                Date = DateTime.UtcNow,
+                Status = dto.PaymentStatus,
+                ModeOfPayment = dto.ModeOfPayment
+            };
+
+            // ✅ Replace entire payment list
+            var updatedPayments = new List<CMERegistrationPaymentDetails>
+    {
+        newPayment
+    };
+
             var update = Builders<CMERegistrationByUser>.Update
-                .Set("paymentDetails.$.status", dto.PaymentStatus)
+                .Set(x => x.PaymentDetails, updatedPayments)
                 .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
                 .Set(x => x.UpdatedOn, DateTime.UtcNow);
 
             var result = await _registrations.UpdateOneAsync(filter, update);
 
-            // ======================================================
-            // VALIDATION
-            // ======================================================
-            if (result.MatchedCount == 0)
-                throw new Exception(
-                    "Update failed | No matching registration or transaction found | Verify CMEId, EmailId, and TransactionId."
-                );
-
             if (result.ModifiedCount == 0)
-                throw new Exception(
-                    "Update skipped | Payment status already set to the same value."
-                );
+                throw new Exception("Update failed | No changes applied.");
 
-            // ======================================================
-            // FETCH UPDATED DOCUMENT FOR EMAIL
-            // ======================================================
-            var registration = await _registrations
-                .Find(Builders<CMERegistrationByUser>.Filter.And(
-                    Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
-                    Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId)
-                ))
-                .FirstOrDefaultAsync();
-
-            if (registration != null)
-                SendRegistrationUpdateEmail(registration, dto);
+            SendRegistrationUpdateEmail(registration, dto);
 
             return true;
         }
+
 
 
         // ======================================================
@@ -421,7 +407,7 @@ namespace CME.Services
             { "USER_EMAIL", registration.EmailId },
             { "CME_ID", registration.CMEId },
             { "PAYMENT_STATUS", dto.PaymentStatus.ToString() },
-            { "TRANSACTION_ID", dto.TransactionId },
+            //{ "TRANSACTION_ID", dto.TransactionId },
             {
                 "ATTENDANCE_STATUS",
                 dto.IsCMEAttended ? "Attended" : "Not Attended"
