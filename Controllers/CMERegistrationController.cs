@@ -21,7 +21,6 @@ namespace CME.Controllers
 
         // ======================================================
         // REGISTER USER FOR CME
-        // ROUTE NAME KEPT SAME: registerCME
         // ======================================================
         [HttpPost("registerCME")]
         public async Task<IActionResult> RegisterForCME(
@@ -31,7 +30,9 @@ namespace CME.Controllers
                 return BadRequest(new
                 {
                     status = 400,
-                    message = "Validation failed | Invalid registration data.",
+                    message = $"Validation failed for CME registration. " +
+                              $"CMEId: '{registrationInfo?.CMEId ?? "N/A"}', " +
+                              $"EmailId: '{registrationInfo?.EmailId ?? "N/A"}'.",
                     errors = ModelState
                 });
 
@@ -42,7 +43,9 @@ namespace CME.Controllers
                 return Ok(new
                 {
                     status = 201,
-                    message = "CME registration completed successfully.",
+                    message = $"CME registration completed successfully. " +
+                              $"CMEId: '{registrationInfo.CMEId}', " +
+                              $"EmailId: '{registrationInfo.EmailId}'.",
                     data = new
                     {
                         cmeId = registrationInfo.CMEId,
@@ -56,7 +59,10 @@ namespace CME.Controllers
                 return BadRequest(new
                 {
                     status = 400,
-                    message = ex.Message
+                    message = $"CME registration failed. " +
+                              $"CMEId: '{registrationInfo?.CMEId ?? "N/A"}', " +
+                              $"EmailId: '{registrationInfo?.EmailId ?? "N/A"}'. " +
+                              $"Reason: {ex.Message}"
                 });
             }
             catch (Exception ex)
@@ -64,7 +70,9 @@ namespace CME.Controllers
                 return StatusCode(500, new
                 {
                     status = 500,
-                    message = "Internal server error during CME registration.",
+                    message = $"Internal server error during CME registration. " +
+                              $"CMEId: '{registrationInfo?.CMEId ?? "N/A"}', " +
+                              $"EmailId: '{registrationInfo?.EmailId ?? "N/A"}'.",
                     detail = ex.Message
                 });
             }
@@ -72,7 +80,6 @@ namespace CME.Controllers
 
         // ======================================================
         // GET CME REGISTRATION DETAILS
-        // ROUTE NAME KEPT SAME: GetCMERegistrationByUserByCME
         // ======================================================
         [HttpGet("GetCMERegistrationByUserByCME")]
         public async Task<IActionResult> GetByUser(
@@ -88,14 +95,15 @@ namespace CME.Controllers
                     return NotFound(new
                     {
                         status = 404,
-                        message = "No CME registrations found for the provided criteria.",
-                        criteria = new { emailId, cmeId }
+                        message = $"No CME registrations found. " +
+                                  $"CMEId: '{cmeId}', EmailId: '{emailId}'."
                     });
 
                 return Ok(new
                 {
                     status = 200,
-                    message = "CME registration records retrieved successfully.",
+                    message = $"CME registration records retrieved successfully. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'.",
                     count = result.Count,
                     data = result
                 });
@@ -105,7 +113,8 @@ namespace CME.Controllers
                 return StatusCode(500, new
                 {
                     status = 500,
-                    message = "Failed to retrieve CME registration records.",
+                    message = $"Failed to retrieve CME registration records. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'.",
                     detail = ex.Message
                 });
             }
@@ -113,7 +122,6 @@ namespace CME.Controllers
 
         // ======================================================
         // UPDATE PAYMENT STATUS & ATTENDANCE
-        // ROUTE NAME KEPT SAME: UpdateCMERegistration
         // ======================================================
         [HttpPut("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
@@ -123,7 +131,9 @@ namespace CME.Controllers
                 return BadRequest(new
                 {
                     status = 400,
-                    message = "Validation failed | Invalid update request.",
+                    message = $"Validation failed while updating CME registration. " +
+                              $"CMEId: '{dto?.CMEId ?? "N/A"}', " +
+                              $"EmailId: '{dto?.EmailId ?? "N/A"}'.",
                     errors = ModelState
                 });
 
@@ -134,7 +144,9 @@ namespace CME.Controllers
                 return Ok(new
                 {
                     status = 200,
-                    message = "CME registration status updated successfully.",
+                    message = $"CME registration updated successfully. " +
+                              $"CMEId: '{dto.CMEId}', " +
+                              $"EmailId: '{dto.EmailId}'.",
                     data = new
                     {
                         cmeId = dto.CMEId,
@@ -150,7 +162,9 @@ namespace CME.Controllers
                 return StatusCode(500, new
                 {
                     status = 500,
-                    message = "Failed to update CME registration status.",
+                    message = $"Failed to update CME registration. " +
+                              $"CMEId: '{dto?.CMEId ?? "N/A"}', " +
+                              $"EmailId: '{dto?.EmailId ?? "N/A"}'.",
                     detail = ex.Message
                 });
             }
@@ -158,7 +172,6 @@ namespace CME.Controllers
 
         // ======================================================
         // UPLOAD CERTIFICATE ATTACHMENTS
-        // NEW CERTIFICATE CONTROLLER
         // ======================================================
         [HttpPost("UploadCertificateAttachments")]
         public async Task<IActionResult> UploadCertificateAttachments(
@@ -179,7 +192,8 @@ namespace CME.Controllers
                 return Ok(new
                 {
                     status = 200,
-                    message = "Certificate attachments uploaded successfully.",
+                    message = $"Certificate attachments uploaded successfully. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'.",
                     data = new
                     {
                         cmeId,
@@ -195,7 +209,9 @@ namespace CME.Controllers
                 return BadRequest(new
                 {
                     status = 400,
-                    message = ex.Message
+                    message = $"Certificate upload failed. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'. " +
+                              $"Reason: {ex.Message}"
                 });
             }
             catch (Exception ex)
@@ -203,7 +219,8 @@ namespace CME.Controllers
                 return StatusCode(500, new
                 {
                     status = 500,
-                    message = "Failed to upload certificate attachments.",
+                    message = $"Failed to upload certificate attachments. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'.",
                     detail = ex.Message
                 });
             }
@@ -211,7 +228,6 @@ namespace CME.Controllers
 
         // ======================================================
         // DELETE CERTIFICATE ATTACHMENT
-        // NEW CERTIFICATE CONTROLLER
         // ======================================================
         [HttpDelete("DeleteCertificateAttachment")]
         public async Task<IActionResult> DeleteCertificateAttachment(
@@ -232,7 +248,8 @@ namespace CME.Controllers
                 return Ok(new
                 {
                     status = 200,
-                    message = "Certificate attachment deleted successfully.",
+                    message = $"Certificate attachment deleted successfully. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'.",
                     data = new
                     {
                         cmeId,
@@ -248,7 +265,9 @@ namespace CME.Controllers
                 return BadRequest(new
                 {
                     status = 400,
-                    message = ex.Message
+                    message = $"Certificate deletion failed. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'. " +
+                              $"Reason: {ex.Message}"
                 });
             }
             catch (Exception ex)
@@ -256,7 +275,8 @@ namespace CME.Controllers
                 return StatusCode(500, new
                 {
                     status = 500,
-                    message = "Failed to delete certificate attachment.",
+                    message = $"Failed to delete certificate attachment. " +
+                              $"CMEId: '{cmeId}', EmailId: '{emailId}'.",
                     detail = ex.Message
                 });
             }

@@ -90,9 +90,15 @@ namespace CME.Services
 
             try
             {
+                // ✅ FORCE DEFAULTS AT INSERT
+                user.IsActive = false;
                 user.CreatedAt = DateTime.UtcNow;
+                user.CreatedBy = user.Email + "(" + user.UserRole.ToString() + ")";              // or user.Email / AdminId
+                user.UpdatedAt = null;
+                user.UpdatedBy = null;
+
                 await _users.InsertOneAsync(user);
-                
+
                 // 🔔 SEND SIGNUP EMAIL (HTML)
                 SendUserSignupEmail(user);
             }
@@ -113,6 +119,7 @@ namespace CME.Services
             try
             {
                 user.UpdatedAt = DateTime.UtcNow;
+                user.UpdatedBy = user.Email + "(" + user.UserRole.ToString() + ")";
 
                 var result = await _users.ReplaceOneAsync(
                     u => u.Id == user.Id,

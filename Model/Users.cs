@@ -25,7 +25,7 @@ namespace CME.Model
         public string Password { get; set; } // Store HASHED password only
 
         public string ResetPasswordToken { get; set; }
-        public bool IsActive { get; set; } = true;
+        public bool IsActive { get; set; } = false;
 
         // ===========================
         // Common User Information

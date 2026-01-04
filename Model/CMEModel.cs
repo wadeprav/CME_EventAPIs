@@ -126,7 +126,7 @@ namespace CME.Model
 
     public class Speaker
     {
-        public string Prefix{ get; set; }
+        public string Prefix { get; set; }
         public string Name { get; set; }
         public string Speciality { get; set; }
         public string Designation { get; set; }

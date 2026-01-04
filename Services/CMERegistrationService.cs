@@ -123,48 +123,62 @@ namespace CME.Services
         public async Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
         {
             if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
+                throw new ArgumentNullException(
+                    nameof(dto),
+                    "Update failed | Request body is null.");
+
+            if (string.IsNullOrWhiteSpace(dto.CMEId) ||
+                string.IsNullOrWhiteSpace(dto.EmailId))
+                throw new ArgumentException(
+                    $"Update failed | CMEId or EmailId missing. " +
+                    $"CMEId: '{dto?.CMEId ?? "N/A"}', EmailId: '{dto?.EmailId ?? "N/A"}'.");
 
             dto.EmailId = dto.EmailId.ToLower();
 
+            // ======================================================
+            // FILTER: Match CME + User + EXISTING payment record
+            // ======================================================
             var filter = Builders<CMERegistrationByUser>.Filter.And(
                 Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
-                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId)
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId),
+                Builders<CMERegistrationByUser>.Filter.ElemMatch(
+                    x => x.PaymentDetails, p => true) // ensures payment exists
             );
 
-            var registration = await _registrations.Find(filter).FirstOrDefaultAsync()
-                ?? throw new Exception("Update failed | Registration not found.");
-
-            // ✅ Create NEW payment object
-            var newPayment = new CMERegistrationPaymentDetails
-            {
-                Amount = dto.Amount,
-                Date = DateTime.UtcNow,
-                Status = dto.PaymentStatus,
-                ModeOfPayment = dto.ModeOfPayment
-            };
-
-            // ✅ Replace entire payment list
-            var updatedPayments = new List<CMERegistrationPaymentDetails>
-    {
-        newPayment
-    };
-
+            // ======================================================
+            // UPDATE: ONLY status + attendance + audit fields
+            // ======================================================
             var update = Builders<CMERegistrationByUser>.Update
-                .Set(x => x.PaymentDetails, updatedPayments)
+                .Set("paymentDetails.$.status", dto.PaymentStatus)
                 .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
-                .Set(x => x.UpdatedOn, DateTime.UtcNow);
+                .Set(x => x.UpdatedOn, DateTime.UtcNow)
+                .Set(x => x.UpdatedBy, dto.UpdatedBy ?? "System");
 
             var result = await _registrations.UpdateOneAsync(filter, update);
 
+            if (result.MatchedCount == 0)
+                throw new Exception(
+                    $"Update failed | Registration or payment record not found. " +
+                    $"CMEId: '{dto.CMEId}', EmailId: '{dto.EmailId}'.");
+
             if (result.ModifiedCount == 0)
-                throw new Exception("Update failed | No changes applied.");
+                throw new Exception(
+                    $"Update failed | No changes applied. " +
+                    $"CMEId: '{dto.CMEId}', EmailId: '{dto.EmailId}'.");
+
+            // ======================================================
+            // SEND EMAIL NOTIFICATION
+            // ======================================================
+            var registration = await _registrations.Find(
+                Builders<CMERegistrationByUser>.Filter.And(
+                    Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
+                    Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId)
+                )).FirstAsync();
 
             SendRegistrationUpdateEmail(registration, dto);
 
             return true;
         }
-
 
 
         // ======================================================

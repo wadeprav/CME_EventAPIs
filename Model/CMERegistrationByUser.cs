@@ -141,6 +141,8 @@ namespace CME.Model
         public decimal Amount { get; set; }
 
         public bool IsCMEAttended { get; set; }
+
+        public string UpdatedBy { get; set; }   // admin / system / email
     }
 
 
