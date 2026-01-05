@@ -1,4 +1,5 @@
 ﻿using CME.Interfaces;
+using CME.Middlewares;
 using CME.Model;
 using CME.Services;
 using CME.Utilities;
@@ -239,7 +240,7 @@ namespace CME
             });
 
             app.UseRouting();
-
+            app.UseMiddleware<GlobalExceptionMiddleware>();
             app.UseAuthentication(); // 🔴 MUST come first
             app.UseAuthorization();
 

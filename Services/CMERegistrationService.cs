@@ -133,6 +133,7 @@ namespace CME.Services
                     $"Update failed | CMEId or EmailId missing. " +
                     $"CMEId: '{dto?.CMEId ?? "N/A"}', EmailId: '{dto?.EmailId ?? "N/A"}'.");
 
+            dto.UpdatedBy = dto.UpdatedBy ?? "Admin";
             dto.EmailId = dto.EmailId.ToLower();
 
             // ======================================================
@@ -384,27 +385,25 @@ namespace CME.Services
                 templatePath,
                 new Dictionary<string, string>
                 {
-            { "USER_EMAIL", registration.EmailId },
-            { "CME_TITLE", cme.Title },
-            { "CME_ID", cme.CMEId },
-            { "CME_CREDITS", cme.Credits.ToString() },
-            { "CME_DATE", cme.StartDate.ToString("dd MMM yyyy") },
-            { "CME_LOCATION", $"{cme.Location?.City}, {cme.Location?.State}" },
+                    { "USER_EMAIL", registration.EmailId },
+                    { "CME_TITLE", cme.Title },
+                    { "CME_ID", cme.CMEId },
+                    { "CME_CREDITS", cme.Credits.ToString() },
+                    { "CME_DATE", cme.StartDate.ToString("dd MMM yyyy") },
+                    { "CME_LOCATION", $"{cme.Location?.City}, {cme.Location?.State}" },
 
-            { "PAYMENT_AMOUNT", payment?.Amount.ToString("0.00") },
-            { "PAYMENT_STATUS", payment?.Status.ToString() },
-            { "TRANSACTION_ID", payment?.TransactionId },
+                    { "PAYMENT_AMOUNT", payment?.Amount.ToString("0.00") },
+                    { "PAYMENT_STATUS", payment?.Status.ToString() },
+                    { "TRANSACTION_ID", payment?.TransactionId },
 
-            { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Not Attended" },
-            { "REGISTERED_ON", registration.CreatedOn.ToString("dd MMM yyyy hh:mm tt") }
+                    { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Not Attended" },
+                    { "REGISTERED_ON", registration.CreatedOn.ToString("dd MMM yyyy hh:mm tt") }
                 }
             );
 
             EmailSender.SendEmail(subject, htmlBody);
         }
-        private void SendRegistrationUpdateEmail(
-    CMERegistrationByUser registration,
-    UpdateCMEStatusDto dto)
+        private void SendRegistrationUpdateEmail(CMERegistrationByUser registration, UpdateCMEStatusDto dto)
         {
             var subject = "📢 CME Registration Status Updated";
 

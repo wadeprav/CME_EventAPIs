@@ -141,11 +141,12 @@ namespace CME.Model
         [Required]
         public string ModeOfPayment { get; set; }
 
-        public decimal Amount { get; set; }
+        //public decimal Amount { get; set; }
 
         public bool IsCMEAttended { get; set; }
 
         public string UpdatedBy { get; set; }   // admin / system / email
+        public string UpdatedOn { get; set; }   // admin / system / email
     }
 
     [BsonIgnoreExtraElements]
