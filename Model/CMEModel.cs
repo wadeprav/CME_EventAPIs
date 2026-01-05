@@ -9,6 +9,7 @@ namespace CME.Model
     // =====================================================
     // CME MAIN MODEL
     // =====================================================
+    [BsonIgnoreExtraElements]
     public class CMEModel
     {
         public CMEModel()
@@ -90,6 +91,7 @@ namespace CME.Model
         // Additional Info
         // =========================
         public List<string> AdditionalInformation { get; set; }
+        public string CME_BannerFlyerImageURL { get; set; }
     }
 
     // ========================= SUPPORTING MODELS =========================
@@ -111,10 +113,10 @@ namespace CME.Model
         public decimal DiscountPercent { get; set; }
     }
 
+    [BsonIgnoreExtraElements]
     public class Schedule
     {
         public DateTime Date { get; set; }
-        public string Time { get; set; }
         public string StartTime { get; set; }
 
         public string EndTime { get; set; }

@@ -6,6 +6,7 @@ using System;
 
 namespace CME.Model
 {
+    [BsonIgnoreExtraElements]
     public class User
     {
         // ===========================

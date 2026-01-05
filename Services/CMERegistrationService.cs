@@ -421,7 +421,8 @@ namespace CME.Services
             { "USER_EMAIL", registration.EmailId },
             { "CME_ID", registration.CMEId },
             { "PAYMENT_STATUS", dto.PaymentStatus.ToString() },
-            //{ "TRANSACTION_ID", dto.TransactionId },
+            { "TRANSACTION_ID", registration.PaymentDetails[0].TransactionId },
+            { "PAYMENT_MODE", registration.PaymentDetails[0].ModeOfPayment},
             {
                 "ATTENDANCE_STATUS",
                 dto.IsCMEAttended ? "Attended" : "Not Attended"

@@ -54,6 +54,7 @@ namespace CME.Model
     // ======================================================
     // CERTIFICATE DETAILS
     // ======================================================
+    [BsonIgnoreExtraElements]
     public class CMECertificateDetails
     {
         [Required(ErrorMessage = "Certificate number is required")]
@@ -87,6 +88,7 @@ namespace CME.Model
     // ======================================================
     // PAYMENT DETAILS
     // ======================================================
+    [BsonIgnoreExtraElements]
     public class CMERegistrationPaymentDetails
     {
         [Range(0, double.MaxValue, ErrorMessage = "Amount must be greater than or equal to 0")]
@@ -124,6 +126,7 @@ namespace CME.Model
     // ======================================================
     // UPDATE DTO (API ONLY)
     // ======================================================
+    [BsonIgnoreExtraElements]
     public class UpdateCMEStatusDto
     {
         [Required]
@@ -145,7 +148,7 @@ namespace CME.Model
         public string UpdatedBy { get; set; }   // admin / system / email
     }
 
-
+    [BsonIgnoreExtraElements]
     public class CMECertificateAttachment
     {
         [BsonElement("fileName")]

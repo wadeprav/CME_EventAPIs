@@ -43,6 +43,7 @@ namespace CME.Services
 
             try
             {
+                
                 _cmes.InsertOne(cmeEvent);
 
                 // 🔔 Email after CME creation
