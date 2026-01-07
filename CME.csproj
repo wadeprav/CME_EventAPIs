@@ -40,6 +40,34 @@
 		<None Update="EmailTemplates\UserSignupWelcome.html">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</None>
+		<None Update="WhatsAppTemplates\CMEEventAdded.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\CMEEventDeleted.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\CMEEventRegistration.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\CMEEventRegistrationUpdated.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\CMEEventReminder.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\CMEEventSeatsFillingFast.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\CMEEventUpdated.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="WhatsAppTemplates\UserWelcome.txt">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Folder Include="WhatsAppTemplates\" />
 	</ItemGroup>
 
 

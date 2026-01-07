@@ -1,0 +1,12 @@
+⏰ *CME Reminder*
+
+This is a reminder for the upcoming CME event:
+
+*{{CME_TITLE}}*
+📅 {{START_DATE}}
+🕒 {{START_TIME}} – {{END_TIME}}
+📍 {{CME_LOCATION}}
+
+Please ensure your availability.
+
+— *CME Management Team*

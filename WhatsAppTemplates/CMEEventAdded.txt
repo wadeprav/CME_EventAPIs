@@ -1,0 +1,18 @@
+📢 *New CME Event Added*
+
+*{{CME_TITLE}}*
+🆔 CME ID: {{CME_ID}}
+
+📅 Date: {{START_DATE}} to {{END_DATE}}
+🕒 Time: {{START_TIME}} – {{END_TIME}}
+📍 Location: {{CME_LOCATION}}
+
+🎓 Credits: {{CME_CREDITS}}
+🪑 Seats: {{TOTAL_SEATS}}
+
+🏥 Organizer: {{ORGANIZER_NAME}}
+📧 {{ORGANIZER_EMAIL}}
+
+Please check the CME portal for registration details.
+
+— *CME Management Team*

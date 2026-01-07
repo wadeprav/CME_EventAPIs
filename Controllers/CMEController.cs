@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace CME.Controllers
 {
@@ -12,9 +13,27 @@ namespace CME.Controllers
     public class CMEController : ControllerBase
     {
         private readonly ICMEService _repository;
-        public CMEController(ICMEService repository)
+        private readonly IWhatsAppNotificationService _whatsAppService;
+        public CMEController(
+           ICMEService repository,
+           IWhatsAppNotificationService whatsAppService)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _whatsAppService = whatsAppService ?? throw new ArgumentNullException(nameof(whatsAppService));
+        }
+        [HttpGet("test/whatsapp")]
+        public async Task<IActionResult> TestWhatsApp(string MobileNumberWithCountryCode)
+        {
+            var sid = await _whatsAppService.SendMessageAsync(
+                MobileNumberWithCountryCode,
+                "Hello from CME WhatsApp 🚀"
+            );
+
+            return Ok(new
+            {
+                message = "WhatsApp message sent successfully",
+                messageSid = sid
+            });
         }
 
         // ================= GET ALL CMEs =================
@@ -41,6 +60,7 @@ namespace CME.Controllers
             [FromQuery] string organizerEmail = null
         )
         {
+
             var result = _repository.GetAllCME(
                 cmeId,
                 title,
@@ -67,7 +87,7 @@ namespace CME.Controllers
         }
 
         // ================= ADD CME (ADMIN) =================
-        [Authorize]
+        //[Authorize]
         [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
@@ -90,7 +110,7 @@ namespace CME.Controllers
         }
 
         // ================= UPDATE CME (ADMIN) =================
-        [Authorize]
+        //[Authorize]
         [HttpPut("admin/cme/{cmeId}/update")]
         public IActionResult UpdateEvent(
             string cmeId,
@@ -120,7 +140,7 @@ namespace CME.Controllers
         }
 
         // ================= DELETE CME (ADMIN) =================
-        [Authorize]
+      //  [Authorize]
         [HttpDelete("admin/cme/{cmeId}/delete")]
         public IActionResult DeleteCME(string cmeId)
         {

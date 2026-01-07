@@ -1,0 +1,10 @@
+✏️ *CME Registration Updated*
+
+Your registration for:
+
+*{{CME_TITLE}}*
+🆔 CME ID: {{CME_ID}}
+
+Your payment or attendance status has been updated.
+
+— *CME Management Team*

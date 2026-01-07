@@ -1,0 +1,10 @@
+❌ *CME Event Cancelled*
+
+*{{CME_TITLE}}*
+🆔 CME ID: {{CME_ID}}
+
+This CME event has been cancelled and will no longer take place.
+
+If you have already registered, please contact the CME administration team for further assistance.
+
+— *CME Management Team*

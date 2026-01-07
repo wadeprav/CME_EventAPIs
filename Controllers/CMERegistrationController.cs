@@ -24,7 +24,7 @@ namespace CME.Controllers
         // ======================================================
         // REGISTER USER FOR CME
         // ======================================================
-        [Authorize]
+        //[Authorize]
         [HttpPost("registerCME")]
         public async Task<IActionResult> RegisterForCME(
             [FromBody] CMERegistrationByUser registrationInfo)
@@ -88,7 +88,7 @@ namespace CME.Controllers
         // ======================================================
         // UPDATE PAYMENT STATUS & ATTENDANCE
         // ======================================================
-        [Authorize]
+        //[Authorize]
         [HttpPut("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
             [FromBody] UpdateCMEStatusDto dto)

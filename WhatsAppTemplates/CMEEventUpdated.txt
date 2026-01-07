@@ -1,0 +1,12 @@
+✏️ *CME Event Updated*
+
+*{{CME_TITLE}}*
+🆔 CME ID: {{CME_ID}}
+
+📅 Updated Dates: {{START_DATE}} to {{END_DATE}}
+🕒 Updated Time: {{START_TIME}} – {{END_TIME}}
+
+Some details of this CME event have been updated.
+Please review the latest information on the CME portal.
+
+— *CME Management Team*

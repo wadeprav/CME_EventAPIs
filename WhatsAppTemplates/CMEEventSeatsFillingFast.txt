@@ -1,0 +1,10 @@
+⚠️ *CME Seats Filling Fast*
+
+*{{CME_TITLE}}*
+🆔 CME ID: {{CME_ID}}
+
+Remaining Seats: {{AVAILABLE_SEATS}}
+
+If you plan to attend, please complete your registration soon.
+
+— *CME Management Team*

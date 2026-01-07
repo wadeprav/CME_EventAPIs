@@ -1,6 +1,8 @@
 ﻿using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
@@ -13,11 +15,20 @@ namespace CME.Services
     public class UserService : IUserService
     {
         private readonly IMongoCollection<User> _users;
+        private readonly IWhatsAppNotificationService _whatsAppService;
 
-        public UserService(IMongoClient client, string databaseName)
+        public UserService(
+            IMongoClient client,
+            IConfiguration configuration,
+            IWhatsAppNotificationService whatsAppService)
         {
+            var databaseName = configuration.GetValue<string>("MongoDb:DatabaseName");
+
             var database = client.GetDatabase(databaseName);
             _users = database.GetCollection<User>("users");
+
+            _whatsAppService = whatsAppService
+                ?? throw new ArgumentNullException(nameof(whatsAppService));
         }
 
         // ===============================
@@ -101,6 +112,9 @@ namespace CME.Services
 
                 // 🔔 SEND SIGNUP EMAIL (HTML)
                 SendUserSignupEmail(user);
+
+                // 📲 WHATSAPP WELCOME
+                await SendUserWelcomeWhatsApp(user);
             }
             catch (MongoWriteException ex)
             {
@@ -174,6 +188,45 @@ namespace CME.Services
 
             EmailSender.SendEmail(subject, htmlBody);
         }
+        // ===============================
+        // WHATSAPP WELCOME MESSAGE
+        // ===============================
+        private async Task SendUserWelcomeWhatsApp(User user)
+        {
+            if (user == null)
+                return;
 
+            if (string.IsNullOrWhiteSpace(user.Mobile))
+                return;
+
+            // Ensure E.164 format
+            if (!user.Mobile.StartsWith("+"))
+                return;
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "WhatsAppTemplates",
+                "UserWelcome.txt"
+            );
+
+            if (!File.Exists(templatePath))
+                return;
+
+            var fullName = $"{user.Prefix} {user.FirstName} {user.LastName}".Trim();
+
+            var message = WhatsAppTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+                    { "USER_NAME", string.IsNullOrWhiteSpace(fullName) ? "User" : fullName },
+                    { "USER_EMAIL", user.Email },
+                    { "USER_ROLE", user.UserRole },
+                    { "ACCOUNT_STATUS", user.IsActive ? "Active" : "Pending Activation" },
+                    { "CREATED_ON", user.CreatedAt.ToString("dd MMM yyyy hh:mm tt") }
+                }
+            );
+
+            await _whatsAppService.SendMessageAsync(user.Mobile, message);
+        }
     }
 }

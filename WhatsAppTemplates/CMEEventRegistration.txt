@@ -1,0 +1,12 @@
+✅ *CME Registration Confirmed* {{ACTION_TYPE}}
+
+You are registered for:
+
+*{{CME_TITLE}}*
+🆔 CME ID: {{CME_ID}}
+📅 {{CME_DATE}}
+📍 {{CME_LOCATION}}
+
+Please keep this message for your reference.
+
+— *CME Management Team*

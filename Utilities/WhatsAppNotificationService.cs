@@ -35,21 +35,21 @@ namespace CME.Utilities
 
         public async Task<string> SendMessageAsync(string mobileNumber, string message)
         {
-            try
-            {
-                var response = await MessageResource.CreateAsync(
-                        from: new PhoneNumber(_from),
-                        to: new PhoneNumber("whatsapp:" + mobileNumber),
-                        body: message
-                    );
+            if (string.IsNullOrWhiteSpace(mobileNumber) || !mobileNumber.StartsWith("+"))
+                throw new Exception("Invalid mobile number.");
 
-                return response.Sid; // 🔑 Message ID
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
+            var response = await MessageResource.CreateAsync(
+                from: new PhoneNumber(_from),
+                to: new PhoneNumber("whatsapp:" + mobileNumber),
+                body: message
+            );
+
+            if (response.ErrorCode != null)
+                throw new Exception("Twilio Error: " + response.ErrorMessage);
+
+            return response.Sid;
         }
+
 
     }
 }

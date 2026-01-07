@@ -1,0 +1,20 @@
+👋 Welcome to CME Platform!
+
+Hello {{USER_NAME}},
+
+Your account has been successfully created on the *CME Management Platform* 🎉
+
+📧 Email: {{USER_EMAIL}}
+👤 Role: {{USER_ROLE}}
+📌 Status: {{ACCOUNT_STATUS}}
+🗓 Created On: {{CREATED_ON}}
+
+🚀 What you can do next:
+• Browse & register for CME events
+• Track your CME credits
+• Download certificates
+• Manage your professional profile
+
+If you need any help, our support team is always here for you.
+
+— *CME Management Team*

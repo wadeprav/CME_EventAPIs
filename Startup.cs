@@ -49,60 +49,60 @@ namespace CME
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
-            options.RequireHttpsMetadata = false;
-            options.SaveToken = true;
+                options.RequireHttpsMetadata = false;
+                options.SaveToken = true;
 
-            options.TokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(key),
-                ValidateIssuer = true,
-                ValidIssuer = jwtSettings["Issuer"],
-                ValidateAudience = true,
-                ValidAudience = jwtSettings["Audience"],
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.Zero
-            };
-
-            // ✅ CUSTOM ERROR HANDLING
-            options.Events = new JwtBearerEvents
-            {
-                OnChallenge = context =>
+                options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    context.HandleResponse();
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(key),
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtSettings["Issuer"],
+                    ValidateAudience = true,
+                    ValidAudience = jwtSettings["Audience"],
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero
+                };
 
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    context.Response.ContentType = "application/json";
-
-                    var message = context.Error switch
-                    {
-                        "invalid_token" => "Invalid or expired authorization token.",
-                        _ => "Authorization token is missing."
-                    };
-
-                    var result = System.Text.Json.JsonSerializer.Serialize(new
-                    {
-                        statusCode = 401,
-                        message
-                    });
-
-                    return context.Response.WriteAsync(result);
-                },
-
-                OnForbidden = context =>
+                // ✅ CUSTOM ERROR HANDLING
+                options.Events = new JwtBearerEvents
                 {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    context.Response.ContentType = "application/json";
-
-                    var result = System.Text.Json.JsonSerializer.Serialize(new
+                    OnChallenge = context =>
                     {
-                        statusCode = 403,
-                        message = "You do not have permission to access this resource."
-                    });
+                        context.HandleResponse();
 
-                    return context.Response.WriteAsync(result);
-                }
-            };
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        context.Response.ContentType = "application/json";
+
+                        var message = context.Error switch
+                        {
+                            "invalid_token" => "Invalid or expired authorization token.",
+                            _ => "Authorization token is missing."
+                        };
+
+                        var result = System.Text.Json.JsonSerializer.Serialize(new
+                        {
+                            statusCode = 401,
+                            message
+                        });
+
+                        return context.Response.WriteAsync(result);
+                    },
+
+                    OnForbidden = context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        context.Response.ContentType = "application/json";
+
+                        var result = System.Text.Json.JsonSerializer.Serialize(new
+                        {
+                            statusCode = 403,
+                            message = "You do not have permission to access this resource."
+                        });
+
+                        return context.Response.WriteAsync(result);
+                    }
+                };
             });
 
             services.AddHttpClient(); // Register IHttpClientFactory
@@ -141,21 +141,11 @@ namespace CME
             // Register MongoDB client
             services.AddSingleton<IMongoClient>(s => new MongoClient(_configuration.GetValue<string>("MongoDb:DefaultConnection")));
 
-            // Register User
-            services.AddScoped<IUserService>(s =>
-                new UserService(
-                    s.GetService<IMongoClient>(),
-                    _configuration.GetValue<string>("MongoDb:DatabaseName")
-                )
-            );
+            // Register User service
+            services.AddScoped<IUserService, UserService>();
 
-            // Register User registration service
-            services.AddScoped<ICMERegistrationService>(s =>
-                new CMERegistrationService(
-                    s.GetService<IMongoClient>(),
-                    _configuration.GetValue<string>("MongoDb:DatabaseName")
-                )
-            );
+            // Register User service
+            services.AddScoped<ICMERegistrationService, CMERegistrationService>();
 
             // Register CME Service
             services.AddScoped<ICMEService, CMEService>();
@@ -164,12 +154,14 @@ namespace CME
             services.Configure<JwtSettings>(
                 _configuration.GetSection("JwtSettings"));
 
+            services.Configure<WhatsAppSettings>(
+                _configuration.GetSection("WhatsAppSettings"));
+
             // 🔐 Register JWT service
             services.AddScoped<IJwtService, JwtService>();
 
             // ✅ WhatsApp Notification Service (DI SAFE)
             services.AddScoped<IWhatsAppNotificationService, WhatsAppNotificationService>();
-
 
             services.AddMemoryCache();
             services.AddCors(options =>
@@ -215,10 +207,10 @@ namespace CME
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-           
+
 
             app.UseCors("CorsPolicy");
-            
+
             // Set Referrer Policy
             app.Use(async (context, next) =>
             {

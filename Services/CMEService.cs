@@ -2,6 +2,7 @@
 using CME.Model;
 using CME.Utilities;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
@@ -13,15 +14,22 @@ namespace CME.Services
     public class CMEService : ICMEService
     {
         private readonly IMongoCollection<CMEModel> _cmes;
+        private readonly IWhatsAppNotificationService _whatsAppService;
+        private readonly WhatsAppSettings _whatsAppSettings;
 
-        public CMEService(IMongoClient client, IConfiguration configuration)
+        public CMEService(
+            IMongoClient client,
+            IConfiguration configuration,
+            IWhatsAppNotificationService whatsAppService,
+            IOptions<WhatsAppSettings> whatsAppOptions)
         {
             var databaseName = configuration["MongoDB:DatabaseName"];
             var database = client.GetDatabase(databaseName);
 
             _cmes = database.GetCollection<CMEModel>("cmes");
+            _whatsAppService = whatsAppService;
+            _whatsAppSettings = whatsAppOptions.Value;
         }
-
         // ================= ADD CME =================
         public bool AddCME(CMEModel cmeEvent)
         {
@@ -43,11 +51,12 @@ namespace CME.Services
 
             try
             {
-                
+
                 _cmes.InsertOne(cmeEvent);
 
                 // 🔔 Email after CME creation
                 SendCMEEventEmail(cmeEvent, "Added");
+                SendCMEWhatsApp(cmeEvent, "Added");
 
                 return true;
             }
@@ -301,6 +310,7 @@ namespace CME.Services
             if (updatedCme != null)
             {
                 SendCMEEventEmail(updatedCme, "Updated");
+                SendCMEWhatsApp(updatedCme, "Updated");
             }
 
             return result.ModifiedCount > 0;
@@ -339,6 +349,7 @@ namespace CME.Services
             {
                 // 🔔 Send deletion email
                 SendCMEDeletedEmail(cme);
+                SendCMEWhatsApp(cme, "Deleted");
                 return true;
             }
 
@@ -435,5 +446,69 @@ namespace CME.Services
 
             EmailSender.SendEmail(subject, htmlBody);
         }
+        // ================= WHATSAPP NOTIFICATION =================
+        private async void SendCMEWhatsApp(CMEModel cme, string actionType)
+        {
+            if (cme == null ||
+                _whatsAppSettings == null ||
+                _whatsAppSettings.AdminMobileNumbers == null ||
+                _whatsAppSettings.AdminMobileNumbers.Count == 0)
+                return;
+
+            string templateFile = null;
+
+            switch (actionType)
+            {
+                case "Added":
+                    templateFile = "CMEEventAdded.txt";
+                    break;
+                case "Updated":
+                    templateFile = "CMEEventUpdated.txt";
+                    break;
+                case "Deleted":
+                    templateFile = "CMEEventDeleted.txt";
+                    break;
+            }
+
+            if (templateFile == null) return;
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "WhatsAppTemplates",
+                templateFile
+            );
+
+            var message = WhatsAppTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+                    { "CME_TITLE", cme.Title },
+                    { "CME_ID", cme.CMEId },
+                    { "START_DATE", cme.StartDate.ToString("dd MMM yyyy") },
+                    { "END_DATE", cme.EndDate.ToString("dd MMM yyyy") },
+                    { "START_TIME", cme.StartTime },
+                    { "END_TIME", cme.EndTime },
+                    { "CME_CREDITS", cme.Credits.ToString() },
+                    { "TOTAL_SEATS", cme.TotalSeats.ToString() },
+                    {
+                        "CME_LOCATION",
+                        cme.Location != null
+                            ? cme.Location.City + ", " + cme.Location.State + ", " + cme.Location.Country
+                            : string.Empty
+                    },
+                    { "ORGANIZER_NAME", cme.Organizer != null ? cme.Organizer.Organization : string.Empty },
+                    { "ORGANIZER_EMAIL", cme.Organizer != null ? cme.Organizer.Email : string.Empty }
+                }
+            );
+
+            foreach (var mobile in _whatsAppSettings.AdminMobileNumbers)
+            {
+                if (!string.IsNullOrWhiteSpace(mobile) && mobile.StartsWith("+"))
+                {
+                    await _whatsAppService.SendMessageAsync(mobile, message);
+                }
+            }
+        }
+
     }
 }
