@@ -57,15 +57,15 @@ namespace CME.Model
     [BsonIgnoreExtraElements]
     public class CMECertificateDetails
     {
-        [Required(ErrorMessage = "Certificate number is required")]
+        //[Required(ErrorMessage = "Certificate number is required")]
         [BsonElement("certificateNumber")]
         public string CertificateNumber { get; set; }
 
-        [Required(ErrorMessage = "Certificate name is required")]
+        //[Required(ErrorMessage = "Certificate name is required")]
         [BsonElement("certificateName")]
         public string CertificateName { get; set; }
 
-        [Required(ErrorMessage = "Issue date is required")]
+        //[Required(ErrorMessage = "Issue date is required")]
         [BsonElement("issuedDate")]
         public DateTime IssuedDate { get; set; }
 
@@ -95,16 +95,16 @@ namespace CME.Model
         [BsonElement("amount")]
         public decimal Amount { get; set; }
 
-        [Required(ErrorMessage = "Payment date is required")]
+        //[Required(ErrorMessage = "Payment date is required")]
         [BsonElement("date")]
         public DateTime Date { get; set; }
 
-        [Required(ErrorMessage = "Payment status is required")]
+        //[Required(ErrorMessage = "Payment status is required")]
         [BsonElement("status")]
         [BsonRepresentation(BsonType.String)]
         public PaymentStatus Status { get; set; }
 
-        [Required(ErrorMessage = "Mode of payment is required")]
+        //[Required(ErrorMessage = "Mode of payment is required")]
         [BsonElement("modeOfPayment")]
         public string ModeOfPayment { get; set; }
 
@@ -135,7 +135,7 @@ namespace CME.Model
         [Required, EmailAddress]
         public string EmailId { get; set; }
 
-        [Required]
+        //[Required]
         public PaymentStatus PaymentStatus { get; set; }
 
         [Required]
