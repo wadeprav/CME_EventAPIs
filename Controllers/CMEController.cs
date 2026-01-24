@@ -21,20 +21,20 @@ namespace CME.Controllers
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _whatsAppService = whatsAppService ?? throw new ArgumentNullException(nameof(whatsAppService));
         }
-        [HttpGet("test/whatsapp")]
-        public async Task<IActionResult> TestWhatsApp(string MobileNumberWithCountryCode)
-        {
-            var sid = await _whatsAppService.SendMessageAsync(
-                MobileNumberWithCountryCode,
-                "Hello from CME WhatsApp 🚀"
-            );
+        //[HttpGet("test/whatsapp")]
+        //public async Task<IActionResult> TestWhatsApp(string MobileNumberWithCountryCode)
+        //{
+        //    var sid = await _whatsAppService.SendMessageAsync(
+        //        MobileNumberWithCountryCode,
+        //        "Hello from CME WhatsApp 🚀"
+        //    );
 
-            return Ok(new
-            {
-                message = "WhatsApp message sent successfully",
-                messageSid = sid
-            });
-        }
+        //    return Ok(new
+        //    {
+        //        message = "WhatsApp message sent successfully",
+        //        messageSid = sid
+        //    });
+        //}
 
         // ================= GET ALL CMEs =================
         [HttpGet("cme")]
