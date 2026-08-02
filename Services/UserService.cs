@@ -238,7 +238,14 @@ namespace CME.Services
                 }
             );
 
-            await _whatsAppService.SendMessageAsync(user.Mobile, message);
+            try
+            {
+                await _whatsAppService.SendMessageAsync(user.Mobile, message);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[WARNING] WhatsApp welcome message skipped or failed: {ex.Message}");
+            }
         }
     }
 }
