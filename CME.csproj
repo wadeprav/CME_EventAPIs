@@ -8,6 +8,7 @@
 	<ItemGroup>
 		<Compile Remove="Controllers\MenuMasterController.cs" />
 		<Compile Remove="Controllers\UserProfileController.cs" />
+		<Compile Remove="CME.Tests\**" />
 	</ItemGroup>
 
 	<ItemGroup>

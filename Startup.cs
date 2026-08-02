@@ -178,7 +178,10 @@ namespace CME
                 });
             });
 
-            services.AddControllers()
+            services.AddControllers(options =>
+            {
+                options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+            })
                 .AddJsonOptions(options =>
                 {
                     options.JsonSerializerOptions.Converters.Add(
