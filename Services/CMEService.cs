@@ -435,13 +435,13 @@ namespace CME.Services
                 $"{cme.Location?.Address}, {cme.Location?.City}, {cme.Location?.State}, {cme.Location?.Country}"
             },
 
-            { "ORGANIZER_NAME", cme.Organizer?.Organization },
-            { "ORGANIZER_EMAIL", cme.Organizer?.Email },
-            { "ORGANIZER_PHONE", cme.Organizer?.Phone },
+            { "ORGANIZER_NAME", cme.Organizer?.Organization ?? "N/A" },
+            { "ORGANIZER_EMAIL", cme.Organizer?.Email ?? "N/A" },
+            { "ORGANIZER_PHONE", cme.Organizer?.Phone ?? "N/A" },
 
-            { "CONTACT_NAME", cme.Contact?.Name },
-            { "CONTACT_PHONE", cme.Contact?.PhoneNumber },
-            { "CONTACT_EMAIL", cme.Contact?.Email },
+            { "CONTACT_NAME", cme.Contact?.Name ?? "N/A" },
+            { "CONTACT_PHONE", cme.Contact?.PhoneNumber ?? "N/A" },
+            { "CONTACT_EMAIL", cme.Contact?.Email ?? "N/A" },
 
             // ✅ REQUIRED BY TEMPLATE FOOTER
             { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
