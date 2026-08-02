@@ -20,6 +20,11 @@ namespace CME.Services
 
         public async Task<string> GenerateResetToken(string email)
         {
+            if (string.IsNullOrWhiteSpace(email))
+                return string.Empty;
+
+            email = email.ToLower().Trim();
+
             // Generate a random reset token (you can use a library like Guid)
             string resetToken = Guid.NewGuid().ToString();
 
@@ -33,6 +38,11 @@ namespace CME.Services
 
         public async Task<bool> ResetPassword(string email, string resetToken, string newPassword)
         {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(resetToken))
+                return false;
+
+            email = email.ToLower().Trim();
+
             // Check if the reset token matches the one stored in the user's document
             var filter = Builders<User>.Filter.And(
                 Builders<User>.Filter.Eq(u => u.Email, email),
