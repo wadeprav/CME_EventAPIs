@@ -335,7 +335,14 @@ namespace CME.Services
                     { "ACTION_TYPE", actionType }
                 });
 
-            await _whatsAppService.SendMessageAsync(mobile, message);
+            try
+            {
+                await _whatsAppService.SendMessageAsync(mobile, message);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[WARNING] WhatsApp notification skipped or failed: {ex.Message}");
+            }
         }
 
         // ======================================================
