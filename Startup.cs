@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Middlewares;
 using CME.Model;
 using CME.Services;
@@ -144,11 +144,14 @@ namespace CME
             // Register User service
             services.AddScoped<IUserService, UserService>();
 
-            // Register User service
+            // Register CME Registration service
             services.AddScoped<ICMERegistrationService, CMERegistrationService>();
 
             // Register CME Service
             services.AddScoped<ICMEService, CMEService>();
+
+            // Register Forgot Password Service
+            services.AddScoped<ForgotPasswordService>();
 
             // 🔐 Bind JWT settings
             services.Configure<JwtSettings>(
@@ -207,7 +210,7 @@ namespace CME
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-
+            app.UseMiddleware<GlobalExceptionMiddleware>();
 
             app.UseCors("CorsPolicy");
 
@@ -232,7 +235,6 @@ namespace CME
             });
 
             app.UseRouting();
-            app.UseMiddleware<GlobalExceptionMiddleware>();
             app.UseAuthentication(); // 🔴 MUST come first
             app.UseAuthorization();
 

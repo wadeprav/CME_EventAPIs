@@ -1,7 +1,9 @@
-﻿using CME.Model;
+using CME.Model;
 using MongoDB.Driver;
 using System;
 using System.Threading.Tasks;
+
+using Microsoft.Extensions.Configuration;
 
 namespace CME.Services
 {
@@ -9,8 +11,9 @@ namespace CME.Services
     {
         private readonly IMongoCollection<User> _users;
 
-        public ForgotPasswordService(IMongoClient client, string databaseName)
+        public ForgotPasswordService(IMongoClient client, IConfiguration configuration)
         {
+            var databaseName = configuration.GetValue<string>("MongoDb:DatabaseName");
             var database = client.GetDatabase(databaseName);
             _users = database.GetCollection<User>("users");
         }

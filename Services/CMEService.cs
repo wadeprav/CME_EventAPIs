@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace CME.Services
 {
@@ -56,7 +57,7 @@ namespace CME.Services
 
                 // 🔔 Email after CME creation
                 SendCMEEventEmail(cmeEvent, "Added");
-                SendCMEWhatsApp(cmeEvent, "Added");
+                _ = SendCMEWhatsApp(cmeEvent, "Added");
 
                 return true;
             }
@@ -310,7 +311,7 @@ namespace CME.Services
             if (updatedCme != null)
             {
                 SendCMEEventEmail(updatedCme, "Updated");
-                SendCMEWhatsApp(updatedCme, "Updated");
+                _ = SendCMEWhatsApp(updatedCme, "Updated");
             }
 
             return result.ModifiedCount > 0;
@@ -349,7 +350,7 @@ namespace CME.Services
             {
                 // 🔔 Send deletion email
                 SendCMEDeletedEmail(cme);
-                SendCMEWhatsApp(cme, "Deleted");
+                _ = SendCMEWhatsApp(cme, "Deleted");
                 return true;
             }
 
@@ -447,7 +448,7 @@ namespace CME.Services
             EmailSender.SendEmail(subject, htmlBody);
         }
         // ================= WHATSAPP NOTIFICATION =================
-        private async void SendCMEWhatsApp(CMEModel cme, string actionType)
+        private async Task SendCMEWhatsApp(CMEModel cme, string actionType)
         {
             if (cme == null ||
                 _whatsAppSettings == null ||

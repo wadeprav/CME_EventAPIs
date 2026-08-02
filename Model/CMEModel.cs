@@ -1,8 +1,10 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
+using CME.Utilities;
 
 namespace CME.Model
 {
@@ -122,8 +124,9 @@ namespace CME.Model
         public string EndTime { get; set; }
         public string Topics { get; set; }
 
-        // 🔥 Speakers per session
-        public List<Speaker> Speaker { get; set; }
+        // 🔥 Speakers per session (Accepts both single object or array)
+        [JsonConverter(typeof(SingleOrListConverter<Speaker>))]
+        public List<Speaker>? Speaker { get; set; }
     }
 
     public class Speaker
