@@ -97,7 +97,7 @@ namespace CME.Services
                 .AnyAsync();
 
             if (emailExists)
-                throw new InvalidOperationException("Email is already registered.");
+                throw new InvalidOperationException("Email already in use. Please use a different email address.");
 
             try
             {

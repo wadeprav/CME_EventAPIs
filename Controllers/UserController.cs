@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.AspNetCore.Authorization;
@@ -51,7 +51,7 @@ namespace CME.Controllers
             return Ok(new
             {
                 status = 201,
-                message = $"User signup is successful for '{user.Email}'.",
+                message = "Registration Successful!\nYour account is pending administrator approval. Please wait for activation.",
                 Id = user.Id
             });
         }

@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -44,9 +44,7 @@ namespace CME.Controllers
             return Ok(new
             {
                 status = 201,
-                message = $"CME registration completed successfully. " +
-                          $"CMEId: '{registrationInfo.CMEId}', " +
-                          $"EmailId: '{registrationInfo.EmailId}'.",
+                message = $"Registration Successful!\nYour registration for {registrationInfo.CMEId} has been confirmed.",
                 data = new
                 {
                     cmeId = registrationInfo.CMEId,
@@ -90,6 +88,8 @@ namespace CME.Controllers
         // ======================================================
         //[Authorize]
         [HttpPut("UpdateCMERegistration")]
+        [HttpPatch("UpdateCMERegistration")]
+        [HttpPost("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
             [FromBody] UpdateCMEStatusDto dto)
         {

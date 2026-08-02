@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.AspNetCore.Http;
@@ -70,7 +70,7 @@ namespace CME.Services
             ).AnyAsync();
 
             if (exists)
-                throw new InvalidOperationException("User already registered.");
+                throw new InvalidOperationException("User is already registered for this CME.");
 
             if (!await IncrementRegisteredSeatsAsync(registration.CMEId))
                 throw new InvalidOperationException("CME seats are full.");

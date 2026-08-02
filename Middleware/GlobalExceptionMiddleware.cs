@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -49,12 +49,12 @@ namespace CME.Middlewares
                 exception is ArgumentException)
             {
                 statusCode = (int)HttpStatusCode.BadRequest;
-                message = "Invalid request data.";
+                message = !string.IsNullOrWhiteSpace(exception.Message) ? exception.Message : "Invalid request data.";
             }
             else if (exception is InvalidOperationException)
             {
-                statusCode = (int)HttpStatusCode.Conflict;
-                message = "Operation not allowed.";
+                statusCode = (int)HttpStatusCode.BadRequest;
+                message = !string.IsNullOrWhiteSpace(exception.Message) ? exception.Message : "Operation not allowed.";
             }
             else if (exception is FormatException ||
                      exception is BsonSerializationException)

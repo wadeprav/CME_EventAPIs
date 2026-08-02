@@ -37,6 +37,9 @@ namespace CME.Services
             if (cmeEvent == null)
                 throw new ArgumentNullException(nameof(cmeEvent));
 
+            if (string.IsNullOrWhiteSpace(cmeEvent.CMEId))
+                cmeEvent.CMEId = $"CME_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+
             // 🔍 Duplicate check (Business + ID)
             var isDuplicate = _cmes.Find(x =>
                 x.CMEId == cmeEvent.CMEId ||
@@ -226,7 +229,7 @@ namespace CME.Services
                     "Organizer.Email", organizerEmail
                 );
 
-            return _cmes.Find(filter).ToList();
+            return _cmes.Find(filter).SortBy(x => x.StartDate).ToList();
         }
 
 
