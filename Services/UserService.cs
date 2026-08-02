@@ -176,15 +176,25 @@ namespace CME.Services
 
             var fullName = $"{user.Prefix} {user.FirstName} {user.LastName}".Trim();
 
+            var locationStr = string.Join(", ", new[] { user.City, user.State, user.Country }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            if (string.IsNullOrWhiteSpace(locationStr)) locationStr = "N/A";
+
             var htmlBody = EmailTemplateHelper.LoadTemplate(
                 templatePath,
                 new Dictionary<string, string>
                 {
-            { "USER_NAME", string.IsNullOrWhiteSpace(fullName) ? user.Email : fullName },
-            { "USER_EMAIL", user.Email },
-            { "USER_ROLE", user.UserRole },
-            { "ACCOUNT_STATUS", user.IsActive ? "Active" : "Inactive" },
-            { "CREATED_ON", user.CreatedAt.ToString("dd MMM yyyy hh:mm tt") }
+                    { "USER_NAME", string.IsNullOrWhiteSpace(fullName) ? user.Email : fullName },
+                    { "USER_EMAIL", user.Email },
+                    { "USER_MOBILE", string.IsNullOrWhiteSpace(user.Mobile) ? "N/A" : user.Mobile },
+                    { "USER_ROLE", user.UserRole ?? "Doctor" },
+                    { "USER_SPECIALIZATION", string.IsNullOrWhiteSpace(user.Specialization) ? "N/A" : user.Specialization },
+                    { "USER_HOSPITAL", string.IsNullOrWhiteSpace(user.HospitalOrClinic) ? "N/A" : user.HospitalOrClinic },
+                    { "USER_LICENSE", string.IsNullOrWhiteSpace(user.LicenseNumber) ? "N/A" : user.LicenseNumber },
+                    { "USER_ORGANIZATION", string.IsNullOrWhiteSpace(user.OrganizationName) ? "N/A" : user.OrganizationName },
+                    { "USER_LOCATION", locationStr },
+                    { "ACCOUNT_STATUS", user.IsActive ? "Active" : "Pending Activation" },
+                    { "CREATED_ON", user.CreatedAt.ToString("dd MMM yyyy hh:mm tt") },
+                    { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
                 }
             );
 

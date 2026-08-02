@@ -394,17 +394,69 @@ namespace CME.Services
             CMEModel cme,
             CMERegistrationPaymentDetails payment)
         {
-            var subject = "CME Registration Confirmed | " + cme.Title;
-            EmailSender.SendEmail(subject, "You are registered successfully.");
+            var subject = "✅ CME Registration Confirmed | " + (cme?.Title ?? registration.CMEId);
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "CMERegistrationSuccess.html"
+            );
+
+            var locationStr = cme?.Location != null ? cme.Location.ToString() : "Online / To Be Announced";
+            var creditsStr = cme != null ? cme.Credits.ToString() : "N/A";
+            var dateStr = cme != null ? $"{cme.StartDate:dd MMM yyyy} - {cme.EndDate:dd MMM yyyy}" : "N/A";
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+                    { "USER_EMAIL", registration.EmailId },
+                    { "CME_TITLE", cme?.Title ?? registration.CMEId },
+                    { "CME_ID", registration.CMEId },
+                    { "CME_CREDITS", creditsStr },
+                    { "CME_DATE", dateStr },
+                    { "CME_LOCATION", locationStr },
+                    { "PAYMENT_AMOUNT", payment != null ? payment.Amount.ToString("F2") : "0.00" },
+                    { "PAYMENT_STATUS", payment != null ? payment.Status.ToString() : "Confirmed" },
+                    { "TRANSACTION_ID", payment?.TransactionId ?? "N/A" },
+                    { "PAYMENT_MODE", payment?.ModeOfPayment ?? "N/A" },
+                    { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Registered (Pending Attendance)" },
+                    { "REGISTERED_ON", DateTime.UtcNow.ToString("dd MMM yyyy hh:mm tt") },
+                    { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
         }
 
         private void SendRegistrationUpdateEmail(
             CMERegistrationByUser registration,
             UpdateCMEStatusDto dto)
         {
-            EmailSender.SendEmail(
-                "CME Registration Updated",
-                "Your CME registration status has been updated.");
+            var subject = "📢 CME Registration Updated | CME ID: " + dto.CMEId;
+
+            var templatePath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "EmailTemplates",
+                "CMERegistrationUpdate.html"
+            );
+
+            var htmlBody = EmailTemplateHelper.LoadTemplate(
+                templatePath,
+                new Dictionary<string, string>
+                {
+                    { "USER_EMAIL", dto.EmailId },
+                    { "CME_ID", dto.CMEId },
+                    { "PAYMENT_STATUS", dto.PaymentStatus.ToString() },
+                    { "TRANSACTION_ID", "N/A" },
+                    { "PAYMENT_MODE", dto.ModeOfPayment ?? "N/A" },
+                    { "ATTENDANCE_STATUS", dto.IsCMEAttended ? "Attended" : "Registered (Not Attended)" },
+                    { "UPDATED_ON", DateTime.UtcNow.ToString("dd MMM yyyy hh:mm tt") },
+                    { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
+                }
+            );
+
+            EmailSender.SendEmail(subject, htmlBody);
         }
     }
 }
