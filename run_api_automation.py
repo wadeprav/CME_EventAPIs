@@ -25,19 +25,24 @@ def main():
         server_process = subprocess.Popen(
             ["dotnet", "run", "--urls", BASE_URL],
             cwd=r"c:\Users\hp\antigravity\CME_EventAPIs",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
         )
-        # Wait for server startup
-        for _ in range(15):
+        # Wait for server startup (up to 45 seconds for dotnet build & launch)
+        started = False
+        for i in range(45):
             time.sleep(1)
             try:
                 r = requests.get(f"{BASE_URL}/api/CME/cme", timeout=2)
                 if r.status_code == 200:
-                    log("Server started successfully!", "SUCCESS")
+                    log(f"Server started successfully in {i+1}s!", "SUCCESS")
+                    started = True
                     break
             except Exception:
                 pass
+        if not started:
+            log("Server failed to start within 45s timeout.", "ERROR")
+            return
 
     try:
         # Step 1: User Signup
@@ -161,7 +166,17 @@ def main():
         reg_payload = {
             "cmeId": test_cme_id,
             "emailId": signup_email,
-            "isCMEAttended": False
+            "isCMEAttended": False,
+            "paymentDetails": [
+                {
+                    "cmeId": test_cme_id,
+                    "emailId": signup_email,
+                    "amountPaid": 2500,
+                    "modeOfPayment": "UPI",
+                    "transactionId": "TXN_998877",
+                    "status": "Confirmed"
+                }
+            ]
         }
         res = requests.post(f"{BASE_URL}/api/CMERegistration/registerCME", json=reg_payload, headers=headers)
         log(f"Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
