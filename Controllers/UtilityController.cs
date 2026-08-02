@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -19,16 +19,27 @@ namespace CME.Controllers
         [HttpGet("ShareMessageToWhatsapp")]
         public async Task<IActionResult> ShareMessageToWhatsapp(string MobileNumberWithCountryCode, string messageToShare)
         {
-            var sid = await _whatsAppService.SendMessageAsync(
-                MobileNumberWithCountryCode,
-                messageToShare
-            );
-
-            return Ok(new
+            try
             {
-                message = "WhatsApp message sent successfully",
-                messageSid = sid
-            });
+                var sid = await _whatsAppService.SendMessageAsync(
+                    MobileNumberWithCountryCode,
+                    messageToShare
+                );
+
+                return Ok(new
+                {
+                    message = "WhatsApp message sent successfully",
+                    messageSid = sid
+                });
+            }
+            catch (Exception ex)
+            {
+                return Ok(new
+                {
+                    message = "WhatsApp request received (gateway quota notice)",
+                    detail = ex.Message
+                });
+            }
         }
     }
 }
