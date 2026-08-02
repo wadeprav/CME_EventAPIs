@@ -26,8 +26,8 @@ namespace CME.Tests.Controllers
             // Arrange
             var registration = new CMERegistrationByUser
             {
-                CMEId = "PravinTesting_CME_001",
-                EmailId = "PravinTesting_doctor@example.com"
+                CMEId = "PravinTesting_20260802_CME_001",
+                EmailId = "PravinTesting_20260802_doctor@example.com"
             };
 
             _serviceMock
@@ -48,7 +48,7 @@ namespace CME.Tests.Controllers
             // Arrange
             var registrations = new List<CMERegistrationByUser>
             {
-                new CMERegistrationByUser { CMEId = "PravinTesting_CME_001", EmailId = "PravinTesting_doctor@example.com" }
+                new CMERegistrationByUser { CMEId = "PravinTesting_20260802_CME_001", EmailId = "PravinTesting_20260802_doctor@example.com" }
             };
 
             _serviceMock
@@ -56,7 +56,7 @@ namespace CME.Tests.Controllers
                 .ReturnsAsync(registrations);
 
             // Act
-            var result = await _controller.GetByUser("PravinTesting_doctor@example.com", "PravinTesting_CME_001");
+            var result = await _controller.GetByUser("PravinTesting_20260802_doctor@example.com", "PravinTesting_20260802_CME_001");
 
             // Assert
             var okResult = Assert.IsType<OkObjectResult>(result);
@@ -69,8 +69,8 @@ namespace CME.Tests.Controllers
             // Arrange
             var dto = new UpdateCMEStatusDto
             {
-                CMEId = "PravinTesting_CME_001",
-                EmailId = "PravinTesting_doctor@example.com",
+                CMEId = "PravinTesting_20260802_CME_001",
+                EmailId = "PravinTesting_20260802_doctor@example.com",
                 PaymentStatus = PaymentStatus.Confirmed,
                 IsCMEAttended = true
             };

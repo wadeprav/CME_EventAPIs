@@ -25,13 +25,13 @@ namespace CME.Tests.Controllers
         public async Task Login_ValidCredentials_ReturnsOkWithToken()
         {
             // Arrange
-            var loginDto = new UserLoginDto { Email = "PravinTesting_test@example.com", Password = "PravinTesting_password123" };
+            var loginDto = new UserLoginDto { Email = "PravinTesting_20260802_test@example.com", Password = "PravinTesting_20260802_password123" };
             var mockUser = new User
             {
-                Id = "PravinTesting_507f1f77bcf86cd799439011",
-                Email = "PravinTesting_test@example.com",
-                FirstName = "PravinTesting_John",
-                LastName = "PravinTesting_Doe",
+                Id = "PravinTesting_20260802_507f1f77bcf86cd799439011",
+                Email = "PravinTesting_20260802_test@example.com",
+                FirstName = "PravinTesting_20260802_John",
+                LastName = "PravinTesting_20260802_Doe",
                 UserRole = "Doctor",
                 IsActive = true
             };
@@ -42,7 +42,7 @@ namespace CME.Tests.Controllers
 
             _jwtServiceMock
                 .Setup(s => s.GenerateToken(It.IsAny<User>()))
-                .ReturnsAsync("PravinTesting_fake-jwt-token");
+                .ReturnsAsync("PravinTesting_20260802_fake-jwt-token");
 
             // Act
             var result = await _controller.Login(loginDto);
@@ -56,7 +56,7 @@ namespace CME.Tests.Controllers
         public async Task Login_InvalidCredentials_ReturnsUnauthorized()
         {
             // Arrange
-            var loginDto = new UserLoginDto { Email = "PravinTesting_wrong@example.com", Password = "PravinTesting_bad" };
+            var loginDto = new UserLoginDto { Email = "PravinTesting_20260802_wrong@example.com", Password = "PravinTesting_20260802_bad" };
 
             _userServiceMock
                 .Setup(s => s.CheckLogin(It.IsAny<UserLoginDto>()))
