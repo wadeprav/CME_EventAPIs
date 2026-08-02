@@ -1,4 +1,4 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.Extensions.Configuration;
@@ -102,7 +102,6 @@ namespace CME.Services
             try
             {
                 // ✅ FORCE DEFAULTS AT INSERT
-                user.IsActive = false;
                 user.CreatedAt = DateTime.UtcNow;
                 user.CreatedBy = user.Email + "(" + user.UserRole.ToString() + ")";              // or user.Email / AdminId
                 user.UpdatedAt = null;

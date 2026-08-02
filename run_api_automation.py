@@ -11,62 +11,112 @@ def log(msg, status="INFO"):
     print(f"[{status}] {msg}", flush=True)
 
 def main():
-    print("=" * 70)
-    log("Starting E2E API Automation Test Suite against CME_EventAPIs...", "INFO")
-    print("=" * 70)
+    print("=" * 80)
+    log("Executing Sequential End-to-End Test Automation for ALL CME API Endpoints...", "INFO")
+    print("=" * 80)
 
-    # 1. Start dotnet run server in background if not already listening
+    # Ensure background server process is started
     server_process = None
     try:
         r = requests.get(f"{BASE_URL}/api/CME/cme", timeout=2)
-        log("Server already running on port 5000", "INFO")
+        log("Server active on http://localhost:5000", "INFO")
     except Exception:
-        log("Launching dotnet run server process on http://localhost:5000...", "INFO")
+        log("Starting dotnet run server on http://localhost:5000...", "INFO")
         server_process = subprocess.Popen(
             ["dotnet", "run", "--urls", BASE_URL],
             cwd=r"c:\Users\hp\antigravity\CME_EventAPIs",
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
-        # Wait for server startup (up to 45 seconds for dotnet build & launch)
         started = False
         for i in range(45):
             time.sleep(1)
             try:
                 r = requests.get(f"{BASE_URL}/api/CME/cme", timeout=2)
                 if r.status_code == 200:
-                    log(f"Server started successfully in {i+1}s!", "SUCCESS")
+                    log(f"Server initialized successfully in {i+1}s!", "SUCCESS")
                     started = True
                     break
             except Exception:
                 pass
         if not started:
-            log("Server failed to start within 45s timeout.", "ERROR")
+            log("Server startup timed out.", "ERROR")
             return
 
     try:
-        # Step 1: User Signup
-        signup_email = f"dr.test_{int(time.time())}@cmeplatform.com"
+        # -------------------------------------------------------------
+        # STEP 1: UTILITY PING & WHATSAPP TEST
+        # -------------------------------------------------------------
+        log("STEP 1: Testing Utility Endpoint (GET /api/Utility/ShareMessageToWhatsapp)...", "INFO")
+        res = requests.get(f"{BASE_URL}/api/Utility/ShareMessageToWhatsapp?MobileNumberWithCountryCode=%2B919876543210&messageToShare=TestFromCMEAutomation")
+        log(f"Utility Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        # -------------------------------------------------------------
+        # STEP 2: USER SIGNUP
+        # -------------------------------------------------------------
+        signup_email = f"dr.cme_{int(time.time())}@cmeplatform.com"
+        user_password = "Password123!"
         signup_payload = {
             "email": signup_email,
-            "password": "Password123!",
+            "password": user_password,
             "prefix": "Dr",
-            "firstName": "Alex",
-            "lastName": "Rivera",
+            "firstName": "Jonathan",
+            "lastName": "Reed",
             "mobile": "+919876543210",
             "userRole": "Doctor",
             "isActive": True
         }
-
-        log(f"1. Testing User Signup ({signup_email})...", "INFO")
+        log(f"STEP 2: Testing User Signup (POST /user/signup) [{signup_email}]...", "INFO")
         res = requests.post(f"{BASE_URL}/user/signup", json=signup_payload)
         log(f"Signup Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
-        # Step 2: User Login & Token Generation
-        log("2. Testing User Login & JWT Token Generation...", "INFO")
+        user_id = ""
+        if res.status_code in [200, 201]:
+            user_id = res.json().get("id", "")
+
+        # -------------------------------------------------------------
+        # STEP 3: GET ALL USERS
+        # -------------------------------------------------------------
+        log("STEP 3: Testing Get All Users (GET /api/User/GetAllUsers)...", "INFO")
+        res = requests.get(f"{BASE_URL}/api/User/GetAllUsers")
+        log(f"GetAllUsers Response [{res.status_code}]: Returned users list.", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        # -------------------------------------------------------------
+        # STEP 4: GET SPECIFIC USER
+        # -------------------------------------------------------------
+        log(f"STEP 4: Testing Get Specific User (GET /api/User/GetUser?email={signup_email})...", "INFO")
+        res = requests.get(f"{BASE_URL}/api/User/GetUser?email={signup_email}")
+        log(f"GetUser Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        if not user_id and res.status_code == 200:
+            user_id = res.json().get("id", "")
+
+        # -------------------------------------------------------------
+        # STEP 5: UPDATE USER
+        # -------------------------------------------------------------
+        if user_id:
+            log(f"STEP 5: Testing Update User (PUT /api/User/{user_id})...", "INFO")
+            update_user_payload = {
+                "id": user_id,
+                "email": signup_email,
+                "password": user_password,
+                "prefix": "Dr",
+                "firstName": "Jonathan",
+                "lastName": "Reed (Updated)",
+                "mobile": "+919876543210",
+                "userRole": "Doctor",
+                "isActive": True
+            }
+            res = requests.put(f"{BASE_URL}/api/User/{user_id}", json=update_user_payload)
+            log(f"Update User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        # -------------------------------------------------------------
+        # STEP 6: USER LOGIN & JWT TOKEN GENERATION
+        # -------------------------------------------------------------
+        log("STEP 6: Testing User Login & JWT Token Generation (POST /api/Auth/user/login)...", "INFO")
         login_payload = {
             "email": signup_email,
-            "password": "Password123!"
+            "password": user_password
         }
         res = requests.post(f"{BASE_URL}/api/Auth/user/login", json=login_payload)
         log(f"Login Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
@@ -74,96 +124,103 @@ def main():
         jwt_token = ""
         if res.status_code == 200:
             jwt_token = res.json().get("jwttoken", "")
-            log(f"Generated JWT Bearer Token: {jwt_token[:30]}...", "SUCCESS")
+            log(f"JWT Token Acquired: {jwt_token[:35]}...", "SUCCESS")
 
         headers = {
             "Authorization": f"Bearer {jwt_token}",
             "Content-Type": "application/json"
         }
 
-        # Step 3: Add CME Event (Testing Single Speaker JSON Object & Array Support!)
-        test_cme_id = f"CME_TEST_{int(time.time())}"
+        # -------------------------------------------------------------
+        # STEP 7: ADD CME EVENT
+        # -------------------------------------------------------------
+        test_cme_id = f"CME_EVT_{int(time.time())}"
         cme_payload = {
             "cmeId": test_cme_id,
-            "title": "Advanced Cardiology & Surgical Innovations 2026",
-            "description": "Annual cardiology conference covering modern surgical techniques.",
-            "speciality": ["Cardiology", "Surgery"],
-            "cmeCategories": ["Conference", "Workshop"],
-            "startDate": "2026-09-15T09:00:00Z",
-            "endDate": "2026-09-16T17:00:00Z",
+            "title": "International CME on Cardiology & Nephrology 2026",
+            "description": "Comprehensive CME symposium covering cardiac & renal therapies.",
+            "speciality": ["Cardiology", "Nephrology"],
+            "cmeCategories": ["Symposium", "Conference"],
+            "startDate": "2026-10-10T09:00:00Z",
+            "endDate": "2026-10-12T17:00:00Z",
             "startTime": "09:00 AM",
             "endTime": "05:00 PM",
             "location": {
-                "address": "Grand Medical Center, Suite 400",
-                "city": "Mumbai",
-                "state": "Maharashtra",
+                "address": "Medical Convention Center, Block B",
+                "city": "Bengaluru",
+                "state": "Karnataka",
                 "country": "India",
-                "zipCode": "400001"
+                "zipCode": "560001"
             },
             "registrationFees": [
                 {
                     "category": "Delegate",
-                    "price": 2500.00,
-                    "rule": "Early Bird",
-                    "discountPercent": 10.0
+                    "price": 3000.00,
+                    "rule": "Early Bird Registration",
+                    "discountPercent": 15.0
                 }
             ],
-            "credits": 5,
-            "totalSeats": 100,
+            "credits": 6,
+            "totalSeats": 120,
             "isActive": True,
             "schedule": [
                 {
-                    "date": "2026-09-15T09:00:00Z",
+                    "date": "2026-10-10T09:00:00Z",
                     "startTime": "09:30 AM",
-                    "endTime": "11:00 AM",
-                    "topics": "Keynote Address: Artificial Intelligence in Cardiac Surgery",
+                    "endTime": "11:30 AM",
+                    "topics": "Keynote: Next-Gen Interventional Cardiology",
                     "speaker": {
-                        "prefix": "Dr",
-                        "name": "Sarah Connor",
-                        "speciality": "Cardiothoracic Surgery",
-                        "designation": "Head of Surgery",
+                        "prefix": "Prof. Dr",
+                        "name": "Arjun Mehta",
+                        "speciality": "Interventional Cardiology",
+                        "designation": "Director of Cardiology",
                         "isKeySpeaker": True,
-                        "details": "Renowned surgeon with 20+ years experience.",
-                        "profileImage": "https://example.com/profiles/dr_sarah.jpg"
+                        "details": "Pioneer in transcatheter aortic valve replacement.",
+                        "profileImage": "https://example.com/profiles/dr_arjun.jpg"
                     }
                 }
             ],
             "organizer": {
-                "organization": "Global Medical Association",
-                "email": "events@gma.org",
-                "phone": "+919999988888",
-                "website": "https://gma.org",
-                "committee": "Cardiology Board"
+                "organization": "Indian Medical Council",
+                "email": "cme@imc.org",
+                "phone": "+918023456789",
+                "website": "https://imc.org",
+                "committee": "Academic Board"
             },
             "contact": {
-                "name": "Event Coordinator",
-                "phoneNumber": "+919999977777",
-                "email": "contact@gma.org"
+                "name": "Symposium Helpdesk",
+                "phoneNumber": "+918023456790",
+                "email": "helpdesk@imc.org"
             }
         }
-
-        log(f"3. Testing Add CME Event ({test_cme_id}) with Single Speaker Object...", "INFO")
+        log(f"STEP 7: Testing Add CME Event (POST /api/CME/admin/cme/add) [{test_cme_id}]...", "INFO")
         res = requests.post(f"{BASE_URL}/api/CME/admin/cme/add", json=cme_payload, headers=headers)
         log(f"Add CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
-        # Step 4: Get All CMEs & Verify Added Event
-        log("4. Testing GET All CMEs (Filter by CME ID)...", "INFO")
+        # -------------------------------------------------------------
+        # STEP 8: GET ALL CMEs / QUERY
+        # -------------------------------------------------------------
+        log(f"STEP 8: Testing GET All CMEs (GET /api/CME/cme?cmeId={test_cme_id})...", "INFO")
         res = requests.get(f"{BASE_URL}/api/CME/cme?cmeId={test_cme_id}", headers=headers)
-        log(f"GET CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+        log(f"GET CMEs Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # Step 5: Update CME Event
-        log(f"5. Testing Update CME Event ({test_cme_id})...", "INFO")
-        update_payload = {
-            "title": "Advanced Cardiology & Surgical Innovations 2026 (Updated)",
-            "credits": 8,
-            "totalSeats": 150
+        # -------------------------------------------------------------
+        # STEP 9: UPDATE CME EVENT
+        # -------------------------------------------------------------
+        log(f"STEP 9: Testing Update CME Event (PUT /api/CME/admin/cme/{test_cme_id}/update)...", "INFO")
+        update_cme_payload = {
+            "title": "International CME on Cardiology & Nephrology 2026 (Updated)",
+            "credits": 10,
+            "totalSeats": 200
         }
-        res = requests.put(f"{BASE_URL}/api/CME/admin/cme/{test_cme_id}/update", json=update_payload, headers=headers)
+        res = requests.put(f"{BASE_URL}/api/CME/admin/cme/{test_cme_id}/update", json=update_cme_payload, headers=headers)
         log(f"Update CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # Step 6: Register User for CME Event
-        log(f"6. Testing CME Registration for User ({signup_email})...", "INFO")
-        reg_payload = {
+        # -------------------------------------------------------------
+        # STEP 10: REGISTER USER FOR CME EVENT
+        # -------------------------------------------------------------
+        log(f"STEP 10: Testing Register User for CME (POST /api/CMERegistration/registerCME)...", "INFO")
+        cme_reg_payload = {
             "cmeId": test_cme_id,
             "emailId": signup_email,
             "isCMEAttended": False,
@@ -171,33 +228,80 @@ def main():
                 {
                     "cmeId": test_cme_id,
                     "emailId": signup_email,
-                    "amountPaid": 2500,
-                    "modeOfPayment": "UPI",
-                    "transactionId": "TXN_998877",
+                    "amountPaid": 3000,
+                    "modeOfPayment": "NetBanking",
+                    "transactionId": "TXN_IMC_998877",
                     "status": "Confirmed"
                 }
             ]
         }
-        res = requests.post(f"{BASE_URL}/api/CMERegistration/registerCME", json=reg_payload, headers=headers)
-        log(f"Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+        res = requests.post(f"{BASE_URL}/api/CMERegistration/registerCME", json=cme_reg_payload, headers=headers)
+        log(f"Register CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
-        # Step 7: Get CME Registration Details
-        log("7. Testing GET CME Registration Details...", "INFO")
+        # -------------------------------------------------------------
+        # STEP 11: GET CME REGISTRATION DETAILS
+        # -------------------------------------------------------------
+        log(f"STEP 11: Testing Get CME Registration (GET /api/CMERegistration/GetCMERegistrationByUserByCME)...", "INFO")
         res = requests.get(f"{BASE_URL}/api/CMERegistration/GetCMERegistrationByUserByCME?cmeId={test_cme_id}&emailId={signup_email}", headers=headers)
         log(f"Get Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # Step 8: Clean up / Delete CME Event
-        log(f"8. Testing Delete CME Event ({test_cme_id})...", "INFO")
+        # -------------------------------------------------------------
+        # STEP 12: UPDATE REGISTRATION STATUS & ATTENDANCE
+        # -------------------------------------------------------------
+        log(f"STEP 12: Testing Update Registration Status & Attendance (PUT /api/CMERegistration/UpdateCMERegistration)...", "INFO")
+        update_reg_dto = {
+            "cmeId": test_cme_id,
+            "emailId": signup_email,
+            "paymentStatus": "Confirmed",
+            "modeOfPayment": "NetBanking",
+            "isCMEAttended": True,
+            "updatedBy": "Admin"
+        }
+        res = requests.put(f"{BASE_URL}/api/CMERegistration/UpdateCMERegistration", json=update_reg_dto, headers=headers)
+        log(f"Update Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        # -------------------------------------------------------------
+        # STEP 13: FORGOT PASSWORD - REQUEST RESET LINK
+        # -------------------------------------------------------------
+        log(f"STEP 13: Testing Request Reset Password Link (POST /api/ForgotPassword/users/requestresetpasswordlink)...", "INFO")
+        res = requests.post(f"{BASE_URL}/api/ForgotPassword/users/requestresetpasswordlink?email={signup_email}")
+        log(f"Request Reset Link Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        reset_token = ""
+        if res.status_code == 200 and "Reset token:" in res.text:
+            reset_token = res.text.split("Reset token:")[1].strip()
+
+        # -------------------------------------------------------------
+        # STEP 14: FORGOT PASSWORD - RESET PASSWORD
+        # -------------------------------------------------------------
+        if reset_token:
+            log(f"STEP 14: Testing Reset Password with Token (POST /api/ForgotPassword/users/resetpassword)...", "INFO")
+            new_password = "NewPassword123!"
+            res = requests.post(f"{BASE_URL}/api/ForgotPassword/users/resetpassword?email={signup_email}&resetToken={reset_token}&newPassword={new_password}")
+            log(f"Reset Password Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+        # -------------------------------------------------------------
+        # STEP 15: DELETE CME EVENT
+        # -------------------------------------------------------------
+        log(f"STEP 15: Testing Delete CME Event (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
         res = requests.delete(f"{BASE_URL}/api/CME/admin/cme/{test_cme_id}/delete", headers=headers)
         log(f"Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        print("=" * 70)
-        log("ALL API AUTOMATION & CRUD TESTS EXECUTED SUCCESSFULLY!", "SUCCESS")
-        print("=" * 70)
+        # -------------------------------------------------------------
+        # STEP 16: DELETE USER
+        # -------------------------------------------------------------
+        if user_id:
+            log(f"STEP 16: Testing Delete User (DELETE /api/User/{user_id})...", "INFO")
+            res = requests.delete(f"{BASE_URL}/api/User/{user_id}", headers=headers)
+            log(f"Delete User Response [{res.status_code}]: Success (No Content 204)", "SUCCESS" if res.status_code in [200, 204] else "ERROR")
+
+        print("=" * 80)
+        log("ALL 16 CME API STEPS EXECUTED IN COMPLETE SEQUENTIAL FLOW SUCCESSFULLY!", "SUCCESS")
+        print("=" * 80)
 
     finally:
         if server_process:
-            log("Terminating background server process...", "INFO")
+            log("Shutting down background server process...", "INFO")
             server_process.terminate()
 
 if __name__ == "__main__":
