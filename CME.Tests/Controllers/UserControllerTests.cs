@@ -26,7 +26,7 @@ namespace CME.Tests.Controllers
             // Arrange
             var users = new List<User>
             {
-                new User { Id = "507f1f77bcf86cd799439011", Email = "user1@example.com" }
+                new User { Id = "PravinTesting_507f1f77bcf86cd799439011", Email = "PravinTesting_user1@example.com" }
             };
 
             _userServiceMock.Setup(s => s.GetAll()).ReturnsAsync(users);
@@ -54,7 +54,7 @@ namespace CME.Tests.Controllers
         public async Task Create_ValidUser_ReturnsOk()
         {
             // Arrange
-            var user = new User { Email = "newuser@example.com" };
+            var user = new User { Email = "PravinTesting_newuser@example.com" };
 
             _userServiceMock.Setup(s => s.Create(user)).Returns(Task.CompletedTask);
 
@@ -71,11 +71,11 @@ namespace CME.Tests.Controllers
         {
             // Arrange
             _userServiceMock
-                .Setup(s => s.GetUser("nonexistentid", null))
+                .Setup(s => s.GetUser("PravinTesting_nonexistentid", null))
                 .ReturnsAsync((User?)null);
 
             // Act
-            var result = await _controller.Delete("nonexistentid");
+            var result = await _controller.Delete("PravinTesting_nonexistentid");
 
             // Assert
             Assert.IsType<NotFoundResult>(result);

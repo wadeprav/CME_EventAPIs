@@ -28,7 +28,7 @@ namespace CME.Tests.Controllers
             // Arrange
             var cmeList = new List<CMEModel>
             {
-                new CMEModel { CMEId = "CME_001", Title = "Cardiology Update" }
+                new CMEModel { CMEId = "PravinTesting_CME_001", Title = "PravinTesting_Cardiology Update" }
             };
 
             _cmeServiceMock
@@ -63,7 +63,7 @@ namespace CME.Tests.Controllers
         public void AddEvent_ValidPayload_ReturnsOk()
         {
             // Arrange
-            var cme = new CMEModel { CMEId = "CME_100", Title = "Neurology Summit" };
+            var cme = new CMEModel { CMEId = "PravinTesting_CME_100", Title = "PravinTesting_Neurology Summit" };
             _cmeServiceMock.Setup(s => s.AddCME(cme)).Returns(true);
 
             // Act
@@ -88,13 +88,13 @@ namespace CME.Tests.Controllers
         public void DeleteCME_ValidId_ReturnsOk()
         {
             // Arrange
-            string titleOut = "Cardiology Summit";
+            string titleOut = "PravinTesting_Cardiology Summit";
             _cmeServiceMock
-                .Setup(s => s.DeleteCME("CME_001", out titleOut))
+                .Setup(s => s.DeleteCME("PravinTesting_CME_001", out titleOut))
                 .Returns(true);
 
             // Act
-            var result = _controller.DeleteCME("CME_001");
+            var result = _controller.DeleteCME("PravinTesting_CME_001");
 
             // Assert
             Assert.IsType<OkObjectResult>(result);

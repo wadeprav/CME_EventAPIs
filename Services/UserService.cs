@@ -131,6 +131,9 @@ namespace CME.Services
 
             try
             {
+                if (!string.IsNullOrWhiteSpace(user.Email))
+                    user.Email = user.Email.ToLower().Trim();
+
                 user.UpdatedAt = DateTime.UtcNow;
                 user.UpdatedBy = user.Email + "(" + user.UserRole.ToString() + ")";
 
