@@ -131,22 +131,9 @@ namespace CME.Services
             await _users.InsertOneAsync(user);
             _logger?.LogInformation($"[ADMIN SERVICE] User '{user.Email}' created by Admin with ID: '{user.Id}'.");
 
-            SendAdminNotificationEmail(
-                "USER_CREATED",
+            SendEmailNotification(
                 $"Admin Action: User Account Created ({user.Email})",
-                user.Email,
-                dto.AdminEmail,
-                new Dictionary<string, string>
-                {
-                    { "User ID", user.Id },
-                    { "Email", user.Email },
-                    { "Name", $"{user.Prefix} {user.FirstName} {user.LastName}" },
-                    { "Role", user.UserRole },
-                    { "Account Status", user.IsActive ? "Active" : "Pending Approval" },
-                    { "Mobile", user.Mobile ?? "N/A" },
-                    { "Specialization", user.Specialization ?? "N/A" },
-                    { "City/State/Country", $"{user.City}, {user.State}, {user.Country}" }
-                }
+                EmailTemplates.BuildAdminUserCreateEmail(user, dto.AdminEmail)
             );
 
             return user;
@@ -207,19 +194,9 @@ namespace CME.Services
             {
                 _logger?.LogInformation($"[ADMIN SERVICE] User ID '{userId}' updated successfully by Admin.");
 
-                SendAdminNotificationEmail(
-                    "USER_UPDATED",
+                SendEmailNotification(
                     $"Admin Action: User Account Updated ({existingUser.Email})",
-                    existingUser.Email,
-                    dto.AdminEmail,
-                    new Dictionary<string, string>
-                    {
-                        { "User ID", existingUser.Id },
-                        { "Email", existingUser.Email },
-                        { "Name", $"{existingUser.Prefix} {existingUser.FirstName} {existingUser.LastName}" },
-                        { "Role", existingUser.UserRole },
-                        { "Account Status", existingUser.IsActive ? "Active" : "Inactive" }
-                    }
+                    EmailTemplates.BuildAdminUserUpdateEmail(existingUser, dto.AdminEmail)
                 );
                 return true;
             }
@@ -239,18 +216,9 @@ namespace CME.Services
             {
                 _logger?.LogInformation($"[ADMIN SERVICE] User ID '{userId}' ({user.Email}) deleted by Admin.");
 
-                SendAdminNotificationEmail(
-                    "USER_DELETED",
+                SendEmailNotification(
                     $"Admin Action: User Account Deleted ({user.Email})",
-                    user.Email,
-                    adminEmail,
-                    new Dictionary<string, string>
-                    {
-                        { "User ID", user.Id },
-                        { "Email", user.Email },
-                        { "Name", $"{user.Prefix} {user.FirstName} {user.LastName}" },
-                        { "Deleted On", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") }
-                    }
+                    EmailTemplates.BuildAdminUserDeleteEmail(user, adminEmail)
                 );
                 return true;
             }
@@ -292,20 +260,9 @@ namespace CME.Services
             await _cmes.InsertOneAsync(cmeEvent);
             _logger?.LogInformation($"[ADMIN SERVICE] CME Event '{cmeEvent.CMEId}' created by Admin.");
 
-            SendAdminNotificationEmail(
-                "CME_CREATED",
+            SendEmailNotification(
                 $"Admin Action: CME Event Created ({cmeEvent.Title})",
-                cmeEvent.Organizer?.Email ?? adminEmail,
-                adminEmail,
-                new Dictionary<string, string>
-                {
-                    { "CME ID", cmeEvent.CMEId },
-                    { "Title", cmeEvent.Title },
-                    { "Credits", cmeEvent.Credits.ToString() },
-                    { "Start Date", cmeEvent.StartDate.ToString("yyyy-MM-dd") },
-                    { "Venue City", cmeEvent.Location?.City ?? "N/A" },
-                    { "Total Seats", cmeEvent.TotalSeats.ToString() }
-                }
+                EmailTemplates.BuildAdminCmeCreateEmail(cmeEvent, adminEmail)
             );
 
             return cmeEvent;
@@ -341,18 +298,9 @@ namespace CME.Services
             {
                 _logger?.LogInformation($"[ADMIN SERVICE] CME Event '{cmeId}' updated by Admin.");
 
-                SendAdminNotificationEmail(
-                    "CME_UPDATED",
+                SendEmailNotification(
                     $"Admin Action: CME Event Updated ({existingCme.Title})",
-                    existingCme.Organizer?.Email ?? adminEmail,
-                    adminEmail,
-                    new Dictionary<string, string>
-                    {
-                        { "CME ID", existingCme.CMEId },
-                        { "Title", existingCme.Title },
-                        { "Credits", existingCme.Credits.ToString() },
-                        { "Total Seats", existingCme.TotalSeats.ToString() }
-                    }
+                    EmailTemplates.BuildAdminCmeUpdateEmail(existingCme, adminEmail)
                 );
                 return true;
             }
@@ -372,17 +320,9 @@ namespace CME.Services
             {
                 _logger?.LogInformation($"[ADMIN SERVICE] CME Event '{cmeId}' deleted by Admin.");
 
-                SendAdminNotificationEmail(
-                    "CME_DELETED",
+                SendEmailNotification(
                     $"Admin Action: CME Event Deleted ({cme.Title})",
-                    cme.Organizer?.Email ?? adminEmail,
-                    adminEmail,
-                    new Dictionary<string, string>
-                    {
-                        { "CME ID", cme.CMEId },
-                        { "Title", cme.Title },
-                        { "Deleted On", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") }
-                    }
+                    EmailTemplates.BuildAdminCmeDeleteEmail(cme, adminEmail)
                 );
                 return true;
             }
@@ -431,19 +371,9 @@ namespace CME.Services
             await _registrations.InsertOneAsync(reg);
             _logger?.LogInformation($"[ADMIN SERVICE] CME Registration '{reg.Id}' created by Admin.");
 
-            SendAdminNotificationEmail(
-                "REGISTRATION_CREATED",
+            SendEmailNotification(
                 $"Admin Action: CME Registration Created ({reg.CMEId})",
-                reg.EmailId,
-                dto.AdminEmail,
-                new Dictionary<string, string>
-                {
-                    { "Registration ID", reg.Id },
-                    { "CME ID", reg.CMEId },
-                    { "User Email", reg.EmailId },
-                    { "Payment Status", dto.PaymentStatus ?? "Confirmed" },
-                    { "Attended", reg.IsCMEAttended ? "Yes" : "No" }
-                }
+                EmailTemplates.BuildAdminRegistrationCreateEmail(reg, dto.AdminEmail)
             );
 
             return reg;
@@ -488,18 +418,9 @@ namespace CME.Services
             {
                 _logger?.LogInformation($"[ADMIN SERVICE] Registration ID '{registrationId}' updated by Admin.");
 
-                SendAdminNotificationEmail(
-                    "REGISTRATION_UPDATED",
+                SendEmailNotification(
                     $"Admin Action: CME Registration Updated ({reg.CMEId})",
-                    reg.EmailId,
-                    dto.AdminEmail,
-                    new Dictionary<string, string>
-                    {
-                        { "Registration ID", reg.Id },
-                        { "CME ID", reg.CMEId },
-                        { "User Email", reg.EmailId },
-                        { "Attended", reg.IsCMEAttended ? "Yes" : "No" }
-                    }
+                    EmailTemplates.BuildAdminRegistrationUpdateEmail(reg, dto.AdminEmail)
                 );
                 return true;
             }
@@ -519,18 +440,9 @@ namespace CME.Services
             {
                 _logger?.LogInformation($"[ADMIN SERVICE] Registration ID '{registrationId}' deleted by Admin.");
 
-                SendAdminNotificationEmail(
-                    "REGISTRATION_DELETED",
+                SendEmailNotification(
                     $"Admin Action: CME Registration Deleted ({reg.CMEId})",
-                    reg.EmailId,
-                    adminEmail,
-                    new Dictionary<string, string>
-                    {
-                        { "Registration ID", reg.Id },
-                        { "CME ID", reg.CMEId },
-                        { "User Email", reg.EmailId },
-                        { "Deleted On", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") }
-                    }
+                    EmailTemplates.BuildAdminRegistrationDeleteEmail(reg, adminEmail)
                 );
                 return true;
             }
@@ -592,39 +504,16 @@ namespace CME.Services
         // ======================================================
         // ADMIN OPERATION EMAIL NOTIFICATION SENDER
         // ======================================================
-        private static void SendAdminNotificationEmail(
-            string operationType,
-            string subject,
-            string targetEmail,
-            string adminEmail,
-            Dictionary<string, string> details)
+        private static void SendEmailNotification(string subject, string bodyHtml)
         {
             try
             {
-                var sb = new StringBuilder();
-                sb.AppendLine("<div style='font-family:Arial,sans-serif; background-color:#f4f6f8; padding:25px;'>");
-                sb.AppendLine("<div style='max-width:600px; margin:auto; background:#ffffff; border-radius:8px; padding:25px; box-shadow:0 4px 12px rgba(0,0,0,0.08);'>");
-                sb.AppendLine($"<h2 style='color:#0d6efd;'>🛠️ Admin Operation Audit Notification</h2>");
-                sb.AppendLine($"<p>An administrative action (<strong>{operationType}</strong>) was executed by <strong>{adminEmail ?? "System Admin"}</strong> on <strong>{DateTime.UtcNow:dd MMM yyyy hh:mm tt} UTC</strong>.</p>");
-                sb.AppendLine("<table style='width:100%; border-collapse:collapse; margin-top:15px;'>");
-
-                foreach (var kvp in details)
-                {
-                    sb.AppendLine($"<tr style='border-bottom:1px solid #e9ecef;'>");
-                    sb.AppendLine($"  <td style='padding:8px; font-weight:bold; color:#495057; width:35%;'>{kvp.Key}</td>");
-                    sb.AppendLine($"  <td style='padding:8px; color:#212529;'>{kvp.Value}</td>");
-                    sb.AppendLine($"</tr>");
-                }
-
-                sb.AppendLine("</table>");
-                sb.AppendLine("<p style='margin-top:20px; font-size:12px; color:#6c757d;'>CME Management Platform — Administrative Operations Log</p>");
-                sb.AppendLine("</div></div>");
-
-                EmailSender.SendEmail(subject, sb.ToString());
+                AppFileLogger.LogDetail("EMAIL_DISPATCH", subject, $"Sending rich HTML admin notification email.");
+                EmailSender.SendEmail(subject, bodyHtml);
             }
-            catch
+            catch (Exception ex)
             {
-                // Fallback to prevent email gateway notice from blocking DB transaction
+                AppFileLogger.LogDetail("EMAIL_ERROR", $"Failed to send email: {subject}", ex.Message, ex);
             }
         }
     }

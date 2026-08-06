@@ -84,6 +84,19 @@ namespace CME.Middlewares
 
             AppFileLogger.LogDetail("UNHANDLED_EXCEPTION", $"Exception in {context.Request.Method} {context.Request.Path}", sb.ToString(), exception);
 
+            if (statusCode == (int)HttpStatusCode.InternalServerError)
+            {
+                try
+                {
+                    var errorHtml = EmailTemplates.BuildSystemErrorEmail(context.Request.Path, context.Request.Method, exception);
+                    EmailSender.SendEmail($"⚠️ CME Platform Exception: {context.Request.Method} {context.Request.Path}", errorHtml);
+                }
+                catch
+                {
+                    // Fallback to prevent secondary email exception
+                }
+            }
+
             context.Response.ContentType = "application/json";
             context.Response.StatusCode = statusCode;
 
