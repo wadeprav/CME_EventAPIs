@@ -125,7 +125,17 @@ namespace CME.Controllers
             await _userRepository.Delete(user.Id);
             _logger?.LogInformation($"[USER CONTROLLER] User ID '{id}' (Email: {user.Email}) deleted successfully.");
 
-            EmailSender.SendEmail($"User {user.Id} delete successful", "User deleted successfully.");
+            AppFileLogger.LogDetail("USER_DELETED", $"User ID '{id}' ({user.Email}) deleted", $"User account '{user.Id}' deleted from system.");
+
+            try
+            {
+                var htmlBody = EmailTemplates.BuildUserAccountDeleteEmail(user);
+                EmailSender.SendEmail($"User Account Deleted: {user.Email}", htmlBody);
+            }
+            catch (Exception ex)
+            {
+                AppFileLogger.LogDetail("EMAIL_ERROR", $"Failed to send deletion email for user {user.Id}", ex.Message, ex);
+            }
 
             return NoContent();
         }

@@ -38,7 +38,7 @@ namespace CME.Utilities
 
             // Footer
             sb.AppendLine("          <tr><td style='background-color:#f8fafc; padding:20px; text-align:center; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b;'>");
-            sb.AppendLine("            <p style='margin:0 0 5px 0;'><strong>CME Event Management Platform — Administrative Operations</strong></p>");
+            sb.AppendLine("            <p style='margin:0 0 5px 0;'><strong>CME Event Management Platform</strong></p>");
             sb.AppendLine($"            <p style='margin:0;'>System Timestamp: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss UTC}</p>");
             sb.AppendLine("          </td></tr>");
 
@@ -95,7 +95,7 @@ namespace CME.Utilities
             <p style='color:#475569; font-size:14px;'>Administrator <strong>{adminEmail ?? "System Admin"}</strong> has created a new user account on the CME Platform.</p>
             {BuildTable(details)}
             <div style='margin-top:20px; background-color:#eff6ff; border-left:4px solid #3b82f6; padding:12px; font-size:13px; color:#1e40af;'>
-                <strong>Audit Note:</strong> User account credentials and profile details have been registered into MongoDB collection <code>users</code>.
+                <strong>Audit Note:</strong> User account credentials and profile details registered in database.
             </div>";
 
             return WrapInTemplate("Admin Action: User Created", "#2563eb", "👤 USER CREATION AUDIT", body);
@@ -150,14 +150,39 @@ namespace CME.Utilities
             <p style='color:#475569; font-size:14px;'>User account <strong>{user.Email}</strong> has been permanently removed by administrator <strong>{adminEmail ?? "System Admin"}</strong>.</p>
             {BuildTable(details)}
             <div style='margin-top:20px; background-color:#fef2f2; border-left:4px solid #ef4444; padding:12px; font-size:13px; color:#991b1b;'>
-                <strong>Security Alert:</strong> The user account has been purged from MongoDB collection <code>users</code>.
+                <strong>Security Alert:</strong> User account purged from database.
             </div>";
 
             return WrapInTemplate("Admin Action: User Deleted", "#dc2626", "🗑️ USER DELETION AUDIT", body);
         }
 
         // ======================================================
-        // 4. ADMIN CME EVENT CREATE TEMPLATE
+        // 4. USER ACCOUNT SELF-DELETE TEMPLATE
+        // ======================================================
+        public static string BuildUserAccountDeleteEmail(User user)
+        {
+            var details = new Dictionary<string, string>
+            {
+                { "User ID", user.Id },
+                { "Email Address", user.Email },
+                { "Full Name", $"{user.Prefix} {user.FirstName} {user.LastName}" },
+                { "User Role", user.UserRole },
+                { "Deleted Timestamp", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") }
+            };
+
+            var body = $@"
+            <h3 style='color:#991b1b; margin-top:0;'>🗑️ User Account Deletion Confirmation</h3>
+            <p style='color:#475569; font-size:14px;'>Your account <strong>{user.Email}</strong> has been deleted successfully.</p>
+            {BuildTable(details)}
+            <div style='margin-top:20px; background-color:#fef2f2; border-left:4px solid #ef4444; padding:12px; font-size:13px; color:#991b1b;'>
+                <strong>Notice:</strong> Your personal information and account access have been removed.
+            </div>";
+
+            return WrapInTemplate("User Account Deleted", "#dc2626", "🗑️ ACCOUNT DELETION NOTICE", body);
+        }
+
+        // ======================================================
+        // 5. ADMIN CME EVENT CREATE TEMPLATE
         // ======================================================
         public static string BuildAdminCmeCreateEmail(CMEModel cme, string adminEmail)
         {
@@ -182,14 +207,14 @@ namespace CME.Utilities
             <p style='color:#475569; font-size:14px;'>CME Event <strong>{cme.Title}</strong> (ID: {cme.CMEId}) has been added by administrator <strong>{adminEmail ?? "System Admin"}</strong>.</p>
             {BuildTable(details)}
             <div style='margin-top:20px; background-color:#faf5ff; border-left:4px solid #a855f7; padding:12px; font-size:13px; color:#6b21a8;'>
-                <strong>Audit Note:</strong> Event details saved into MongoDB collection <code>cmes</code>.
+                <strong>Audit Note:</strong> Event details saved into database.
             </div>";
 
             return WrapInTemplate("Admin Action: CME Event Created", "#7c3aed", "📅 CME CREATION AUDIT", body);
         }
 
         // ======================================================
-        // 5. ADMIN CME EVENT UPDATE TEMPLATE
+        // 6. ADMIN CME EVENT UPDATE TEMPLATE
         // ======================================================
         public static string BuildAdminCmeUpdateEmail(CMEModel cme, string adminEmail)
         {
@@ -216,7 +241,7 @@ namespace CME.Utilities
         }
 
         // ======================================================
-        // 6. ADMIN CME EVENT DELETE TEMPLATE
+        // 7. ADMIN CME EVENT DELETE TEMPLATE
         // ======================================================
         public static string BuildAdminCmeDeleteEmail(CMEModel cme, string adminEmail)
         {
@@ -233,14 +258,14 @@ namespace CME.Utilities
             <p style='color:#475569; font-size:14px;'>CME Event <strong>{cme.Title}</strong> (ID: {cme.CMEId}) has been deleted by administrator <strong>{adminEmail ?? "System Admin"}</strong>.</p>
             {BuildTable(details)}
             <div style='margin-top:20px; background-color:#fef2f2; border-left:4px solid #ef4444; padding:12px; font-size:13px; color:#991b1b;'>
-                <strong>Security Alert:</strong> CME Event deleted from MongoDB collection <code>cmes</code>.
+                <strong>Security Alert:</strong> CME Event deleted from database.
             </div>";
 
             return WrapInTemplate("Admin Action: CME Event Deleted", "#b91c1c", "🗑️ CME DELETION AUDIT", body);
         }
 
         // ======================================================
-        // 7. ADMIN REGISTRATION CREATE TEMPLATE
+        // 8. ADMIN REGISTRATION CREATE TEMPLATE
         // ======================================================
         public static string BuildAdminRegistrationCreateEmail(CMERegistrationByUser reg, string adminEmail)
         {
@@ -265,14 +290,14 @@ namespace CME.Utilities
             <p style='color:#475569; font-size:14px;'>Registration for Doctor <strong>{reg.EmailId}</strong> on CME <strong>{reg.CMEId}</strong> was added by administrator <strong>{adminEmail ?? "System Admin"}</strong>.</p>
             {BuildTable(details)}
             <div style='margin-top:20px; background-color:#f0fdf4; border-left:4px solid #22c55e; padding:12px; font-size:13px; color:#166534;'>
-                <strong>Audit Note:</strong> Registration record created in MongoDB collection <code>cme_registration</code>.
+                <strong>Audit Note:</strong> Registration record created in database.
             </div>";
 
             return WrapInTemplate("Admin Action: Registration Created", "#16a34a", "📝 REGISTRATION CREATION AUDIT", body);
         }
 
         // ======================================================
-        // 8. ADMIN REGISTRATION UPDATE TEMPLATE
+        // 9. ADMIN REGISTRATION UPDATE TEMPLATE
         // ======================================================
         public static string BuildAdminRegistrationUpdateEmail(CMERegistrationByUser reg, string adminEmail)
         {
@@ -301,7 +326,7 @@ namespace CME.Utilities
         }
 
         // ======================================================
-        // 9. ADMIN REGISTRATION DELETE TEMPLATE
+        // 10. ADMIN REGISTRATION DELETE TEMPLATE
         // ======================================================
         public static string BuildAdminRegistrationDeleteEmail(CMERegistrationByUser reg, string adminEmail)
         {
@@ -319,14 +344,87 @@ namespace CME.Utilities
             <p style='color:#475569; font-size:14px;'>Registration <strong>{reg.Id}</strong> for Doctor <strong>{reg.EmailId}</strong> has been deleted by administrator <strong>{adminEmail ?? "System Admin"}</strong>.</p>
             {BuildTable(details)}
             <div style='margin-top:20px; background-color:#fef2f2; border-left:4px solid #ef4444; padding:12px; font-size:13px; color:#991b1b;'>
-                <strong>Security Alert:</strong> Registration record deleted from MongoDB collection <code>cme_registration</code>.
+                <strong>Security Alert:</strong> Registration record deleted from database.
             </div>";
 
             return WrapInTemplate("Admin Action: Registration Deleted", "#b91c1c", "🗑️ REGISTRATION DELETION AUDIT", body);
         }
 
         // ======================================================
-        // 10. SYSTEM ERROR / EXCEPTION AUDIT TEMPLATE
+        // 11. PASSWORD RESET TOKEN REQUEST TEMPLATE
+        // ======================================================
+        public static string BuildPasswordResetTokenEmail(string email, string resetToken)
+        {
+            var details = new Dictionary<string, string>
+            {
+                { "Account Email", email },
+                { "Reset Security Token", resetToken },
+                { "Request Timestamp", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") },
+                { "Token Validity", "15 Minutes" }
+            };
+
+            var body = $@"
+            <h3 style='color:#0f172a; margin-top:0;'>🔑 Password Reset Request</h3>
+            <p style='color:#475569; font-size:14px;'>We received a request to reset your password for your CME Management account <strong>{email}</strong>.</p>
+            <div style='background:#f8fafc; border:1px solid #cbd5e1; padding:15px; border-radius:6px; margin:20px 0; text-align:center;'>
+                <p style='margin:0 0 10px; font-weight:bold; color:#334155;'>Your Security Reset Token:</p>
+                <code style='font-size:20px; font-weight:bold; color:#2563eb; background:#eff6ff; padding:10px 18px; border-radius:6px; display:inline-block;'>{resetToken}</code>
+            </div>
+            {BuildTable(details)}
+            <p style='color:#64748b; font-size:13px; margin-top:15px;'>If you did not request this password reset, please ignore this email or contact support immediately.</p>";
+
+            return WrapInTemplate("Password Reset Request", "#2563eb", "🔑 PASSWORD RESET TOKEN", body);
+        }
+
+        // ======================================================
+        // 12. PASSWORD RESET SUCCESS TEMPLATE
+        // ======================================================
+        public static string BuildPasswordResetSuccessEmail(string email)
+        {
+            var details = new Dictionary<string, string>
+            {
+                { "Account Email", email },
+                { "Status", "Password Successfully Updated" },
+                { "Updated Timestamp", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") }
+            };
+
+            var body = $@"
+            <h3 style='color:#166534; margin-top:0;'>✅ Password Reset Successful</h3>
+            <p style='color:#475569; font-size:14px;'>The password for your CME account <strong>{email}</strong> was successfully updated.</p>
+            {BuildTable(details)}
+            <div style='margin-top:20px; background-color:#f0fdf4; border-left:4px solid #22c55e; padding:12px; font-size:13px; color:#166534;'>
+                You can now log in to the portal using your new credentials.
+            </div>";
+
+            return WrapInTemplate("Password Reset Successful", "#16a34a", "✅ PASSWORD RESET COMPLETE", body);
+        }
+
+        // ======================================================
+        // 13. PASSWORD RESET FAILED TEMPLATE
+        // ======================================================
+        public static string BuildPasswordResetFailedEmail(string email)
+        {
+            var details = new Dictionary<string, string>
+            {
+                { "Account Email", email },
+                { "Status", "Password Reset Attempt Failed" },
+                { "Reason", "Invalid or Expired Reset Security Token" },
+                { "Attempt Timestamp", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC") }
+            };
+
+            var body = $@"
+            <h3 style='color:#991b1b; margin-top:0;'>⚠️ Password Reset Failed</h3>
+            <p style='color:#475569; font-size:14px;'>An attempt to reset the password for account <strong>{email}</strong> failed due to an invalid or expired security token.</p>
+            {BuildTable(details)}
+            <div style='margin-top:20px; background-color:#fef2f2; border-left:4px solid #ef4444; padding:12px; font-size:13px; color:#991b1b;'>
+                If you still need to reset your password, please submit a new password reset request.
+            </div>";
+
+            return WrapInTemplate("Password Reset Failed", "#dc2626", "⚠️ RESET ATTEMPT FAILED", body);
+        }
+
+        // ======================================================
+        // 14. SYSTEM ERROR / EXCEPTION AUDIT TEMPLATE
         // ======================================================
         public static string BuildSystemErrorEmail(string path, string method, Exception ex)
         {

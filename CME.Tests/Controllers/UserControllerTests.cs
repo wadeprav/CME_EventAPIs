@@ -80,5 +80,20 @@ namespace CME.Tests.Controllers
             // Assert
             Assert.IsType<NotFoundResult>(result);
         }
+
+        [Fact]
+        public async Task Delete_ValidUser_ReturnsNoContent()
+        {
+            // Arrange
+            var user = new User { Id = "PravinTesting_20260806_validid", Email = "valid@cme.com" };
+            _userServiceMock.Setup(s => s.GetUser("PravinTesting_20260806_validid", null)).ReturnsAsync(user);
+            _userServiceMock.Setup(s => s.Delete("PravinTesting_20260806_validid")).Returns(Task.CompletedTask);
+
+            // Act
+            var result = await _controller.Delete("PravinTesting_20260806_validid");
+
+            // Assert
+            Assert.IsType<NoContentResult>(result);
+        }
     }
 }
