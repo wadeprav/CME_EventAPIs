@@ -34,5 +34,9 @@ namespace CME.Interfaces
         Task<IEnumerable<CMERegistrationByUser>> GetAllRegistrationsAsync();
         Task<bool> UpdateRegistrationAsync(string registrationId, AdminUpdateRegistrationDto dto);
         Task<bool> DeleteRegistrationAsync(string registrationId, string adminEmail);
+
+        // ================= LOGS MANAGEMENT (ADMIN) =================
+        Task<IEnumerable<string>> GetLogFilesAsync();
+        Task<string?> ReadLogFileAsync(string fileName);
     }
 }

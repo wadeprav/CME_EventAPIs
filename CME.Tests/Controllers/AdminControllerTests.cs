@@ -181,5 +181,29 @@ namespace CME.Tests.Controllers
             var okResult = Assert.IsType<OkObjectResult>(result);
             Assert.NotNull(okResult.Value);
         }
+
+        // ======================================================
+        // 4. LOGS MANAGEMENT TESTS
+        // ======================================================
+        [Fact]
+        public async Task GetLogFiles_ReturnsOkWithList()
+        {
+            var logs = new List<string> { "app_2026-08-06.txt", "application_detailed_2026-08-06.txt" };
+            _adminServiceMock.Setup(s => s.GetLogFilesAsync()).ReturnsAsync(logs);
+
+            var result = await _controller.GetLogFiles();
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
+        public async Task ReadLogFile_ValidFileName_ReturnsContent()
+        {
+            _adminServiceMock.Setup(s => s.ReadLogFileAsync("app_2026-08-06.txt")).ReturnsAsync("LOG_FILE_CONTENT_TEST");
+
+            var result = await _controller.ReadLogFile("app_2026-08-06.txt");
+            var contentResult = Assert.IsType<ContentResult>(result);
+            Assert.Equal("LOG_FILE_CONTENT_TEST", contentResult.Content);
+        }
     }
 }

@@ -252,5 +252,30 @@ namespace CME.Controllers
             if (!success) return NotFound(new { status = 404, message = $"Registration ID '{id}' not found." });
             return Ok(new { status = 200, message = $"Registration '{id}' deleted successfully by Admin." });
         }
+
+        // ======================================================
+        // 5. ADMIN LOGS & TROUBLESHOOTING ENDPOINTS
+        // ======================================================
+        [HttpGet("logs")]
+        public async Task<ActionResult<IEnumerable<string>>> GetLogFiles()
+        {
+            _logger?.LogInformation("[ADMIN CONTROLLER] GET /api/Admin/logs called.");
+            var files = await _adminService.GetLogFilesAsync();
+            return Ok(new { status = 200, message = "Available log files retrieved.", count = (files as List<string>)?.Count ?? 0, data = files });
+        }
+
+        [HttpGet("logs/read")]
+        public async Task<IActionResult> ReadLogFile([FromQuery] string fileName)
+        {
+            _logger?.LogInformation($"[ADMIN CONTROLLER] GET /api/Admin/logs/read called for file: '{fileName}'.");
+            if (string.IsNullOrWhiteSpace(fileName))
+                return BadRequest(new { status = 400, message = "Log fileName parameter is required." });
+
+            var content = await _adminService.ReadLogFileAsync(fileName);
+            if (content == null)
+                return NotFound(new { status = 404, message = $"Log file '{fileName}' not found or unreadable." });
+
+            return Content(content, "text/plain");
+        }
     }
 }

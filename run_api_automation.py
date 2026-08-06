@@ -312,6 +312,27 @@ def main():
     log(f"Admin Dashboard Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
+    # STEP 15.1: ADMIN CONTROLLER - GET LOG FILES (GET /api/Admin/logs)
+    # -------------------------------------------------------------
+    log(f"STEP 15.1: Testing Admin Log Files List (GET /api/Admin/logs)...", "INFO")
+    res = requests.get(f"{base_url}/api/Admin/logs", headers=headers)
+    log(f"Admin Log Files Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    first_log_file = ""
+    if res.status_code == 200:
+        logs_list = res.json().get("data", [])
+        if logs_list:
+            first_log_file = logs_list[0]
+
+    # -------------------------------------------------------------
+    # STEP 15.2: ADMIN CONTROLLER - READ LOG FILE (GET /api/Admin/logs/read)
+    # -------------------------------------------------------------
+    if first_log_file:
+        log(f"STEP 15.2: Testing Admin Read Log File (GET /api/Admin/logs/read?fileName={first_log_file})...", "INFO")
+        res = requests.get(f"{base_url}/api/Admin/logs/read?fileName={first_log_file}", headers=headers)
+        log(f"Admin Read Log Response [{res.status_code}]: Retried {len(res.text)} bytes of text logs.", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
     # STEP 16: ADMIN CONTROLLER - USER CREATE (POST /api/Admin/users/create)
     # -------------------------------------------------------------
     admin_created_email = f"{today_prefix}_admin_user_{ts}@cmeplatform.com"

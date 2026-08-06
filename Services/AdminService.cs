@@ -538,6 +538,58 @@ namespace CME.Services
         }
 
         // ======================================================
+        // LOGS MANAGEMENT (ADMIN)
+        // ======================================================
+        public Task<IEnumerable<string>> GetLogFilesAsync()
+        {
+            _logger?.LogInformation("[ADMIN SERVICE] Listing application text log files in logs directory.");
+            try
+            {
+                var logsDirectory = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+                if (!System.IO.Directory.Exists(logsDirectory))
+                    return Task.FromResult<IEnumerable<string>>(new List<string>());
+
+                var files = System.IO.Directory.GetFiles(logsDirectory, "*.txt")
+                    .Select(System.IO.Path.GetFileName)
+                    .OrderByDescending(f => f)
+                    .ToList();
+
+                return Task.FromResult<IEnumerable<string>>(files);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "[ADMIN SERVICE] Failed to list log files.");
+                return Task.FromResult<IEnumerable<string>>(new List<string>());
+            }
+        }
+
+        public Task<string?> ReadLogFileAsync(string fileName)
+        {
+            _logger?.LogInformation($"[ADMIN SERVICE] Reading log file: '{fileName}'.");
+            if (string.IsNullOrWhiteSpace(fileName)) return Task.FromResult<string?>(null);
+
+            try
+            {
+                var safeFileName = System.IO.Path.GetFileName(fileName);
+                var filePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", safeFileName);
+
+                if (!System.IO.File.Exists(filePath))
+                {
+                    _logger?.LogWarning($"[ADMIN SERVICE] Log file '{safeFileName}' not found at path '{filePath}'.");
+                    return Task.FromResult<string?>(null);
+                }
+
+                var content = System.IO.File.ReadAllText(filePath);
+                return Task.FromResult<string?>(content);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, $"[ADMIN SERVICE] Error reading log file '{fileName}'.");
+                return Task.FromResult<string?>(null);
+            }
+        }
+
+        // ======================================================
         // ADMIN OPERATION EMAIL NOTIFICATION SENDER
         // ======================================================
         private static void SendAdminNotificationEmail(
