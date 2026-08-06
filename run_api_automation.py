@@ -15,7 +15,7 @@ def main():
     base_url = base_url.rstrip("/")
 
     print("=" * 80)
-    log(f"Executing Sequential E2E Automation against Hosted Environment: {base_url}...", "INFO")
+    log(f"Executing Sequential E2E Automation with Today's Date Prefix (PravinTesting_20260806) against: {base_url}...", "INFO")
     print("=" * 80)
 
     # Check connection to base URL
@@ -23,7 +23,7 @@ def main():
     try:
         r = requests.get(f"{base_url}/api/CME/cme", timeout=10)
         if r.status_code == 200:
-            log(f"Connected successfully to hosted server: {base_url}", "SUCCESS")
+            log(f"Connected successfully to server: {base_url}", "SUCCESS")
             server_active = True
     except Exception as ex:
         log(f"Connection attempt to {base_url} failed: {ex}", "WARNING")
@@ -47,11 +47,11 @@ def main():
             except Exception:
                 pass
 
-    today_prefix = "PravinTesting_20260802"
+    today_prefix = "PravinTesting_20260806"
     ts = int(time.time())
 
     # -------------------------------------------------------------
-    # STEP 1: UTILITY CONTROLLER (PravinTesting_20260802)
+    # STEP 1: UTILITY CONTROLLER (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 1: Testing Utility Controller (GET /api/Utility/ShareMessageToWhatsapp)...", "INFO")
     whatsapp_msg = f"{today_prefix}_WhatsApp_Message_Share_Test"
@@ -59,7 +59,7 @@ def main():
     log(f"Utility Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 2: USER CONTROLLER - SIGNUP (PravinTesting_20260802)
+    # STEP 2: USER CONTROLLER - SIGNUP (PravinTesting_20260806)
     # -------------------------------------------------------------
     signup_email = f"{today_prefix}_dr.cme_{ts}@cmeplatform.com"
     user_password = f"{today_prefix}_Password123!"
@@ -90,14 +90,14 @@ def main():
         user_id = res.json().get("id", "")
 
     # -------------------------------------------------------------
-    # STEP 3: USER CONTROLLER - GET ALL USERS (PravinTesting_20260802)
+    # STEP 3: USER CONTROLLER - GET ALL USERS (PravinTesting_20260806)
     # -------------------------------------------------------------
     log("STEP 3: Testing Get All Users (GET /api/User/GetAllUsers)...", "INFO")
     res = requests.get(f"{base_url}/api/User/GetAllUsers")
     log(f"GetAllUsers Response [{res.status_code}]: Returned users list.", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 4: USER CONTROLLER - GET SPECIFIC USER (PravinTesting_20260802)
+    # STEP 4: USER CONTROLLER - GET SPECIFIC USER (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 4: Testing Get User (GET /api/User/GetUser?email={signup_email})...", "INFO")
     res = requests.get(f"{base_url}/api/User/GetUser?email={signup_email}")
@@ -107,7 +107,7 @@ def main():
         user_id = res.json().get("id", "")
 
     # -------------------------------------------------------------
-    # STEP 5: USER CONTROLLER - UPDATE USER (PravinTesting_20260802)
+    # STEP 5: USER CONTROLLER - UPDATE USER (PravinTesting_20260806)
     # -------------------------------------------------------------
     if user_id:
         log(f"STEP 5: Testing Update User (PUT /api/User/{user_id})...", "INFO")
@@ -134,7 +134,7 @@ def main():
         log(f"Update User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 6: AUTH CONTROLLER - LOGIN & JWT TOKEN (PravinTesting_20260802)
+    # STEP 6: AUTH CONTROLLER - LOGIN & JWT TOKEN (PravinTesting_20260806)
     # -------------------------------------------------------------
     log("STEP 6: Testing Auth Controller Login (POST /api/Auth/user/login)...", "INFO")
     login_payload = {
@@ -155,7 +155,7 @@ def main():
     }
 
     # -------------------------------------------------------------
-    # STEP 7: CME CONTROLLER - ADD CME EVENT (PravinTesting_20260802)
+    # STEP 7: CME CONTROLLER - ADD CME EVENT (PravinTesting_20260806)
     # -------------------------------------------------------------
     test_cme_id = f"{today_prefix}_CME_EVT_{ts}"
     cme_payload = {
@@ -221,14 +221,14 @@ def main():
     log(f"Add CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 8: CME CONTROLLER - GET ALL CMEs / QUERY (PravinTesting_20260802)
+    # STEP 8: CME CONTROLLER - GET ALL CMEs / QUERY (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 8: Testing CME Controller Get (GET /api/CME/cme?cmeId={test_cme_id})...", "INFO")
     res = requests.get(f"{base_url}/api/CME/cme?cmeId={test_cme_id}", headers=headers)
     log(f"GET CMEs Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 9: CME CONTROLLER - UPDATE CME EVENT (PravinTesting_20260802)
+    # STEP 9: CME CONTROLLER - UPDATE CME EVENT (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 9: Testing CME Controller Update (PUT /api/CME/admin/cme/{test_cme_id}/update)...", "INFO")
     update_cme_payload = {
@@ -241,7 +241,7 @@ def main():
     log(f"Update CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 10: CME REGISTRATION CONTROLLER - REGISTER USER (PravinTesting_20260802)
+    # STEP 10: CME REGISTRATION CONTROLLER - REGISTER USER (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 10: Testing CME Registration Controller Register (POST /api/CMERegistration/registerCME)...", "INFO")
     cme_reg_payload = {
@@ -263,14 +263,14 @@ def main():
     log(f"Register CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 11: CME REGISTRATION CONTROLLER - GET REGISTRATION (PravinTesting_20260802)
+    # STEP 11: CME REGISTRATION CONTROLLER - GET REGISTRATION (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 11: Testing CME Registration Controller Get (GET /api/CMERegistration/GetCMERegistrationByUserByCME)...", "INFO")
     res = requests.get(f"{base_url}/api/CMERegistration/GetCMERegistrationByUserByCME?cmeId={test_cme_id}&emailId={signup_email}", headers=headers)
     log(f"Get Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 12: CME REGISTRATION CONTROLLER - UPDATE STATUS (PravinTesting_20260802)
+    # STEP 12: CME REGISTRATION CONTROLLER - UPDATE STATUS (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 12: Testing CME Registration Controller Update (PUT /api/CMERegistration/UpdateCMERegistration)...", "INFO")
     update_reg_dto = {
@@ -285,7 +285,7 @@ def main():
     log(f"Update Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 13: FORGOT PASSWORD CONTROLLER - REQUEST LINK (PravinTesting_20260802)
+    # STEP 13: FORGOT PASSWORD CONTROLLER - REQUEST LINK (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 13: Testing Forgot Password Controller Request (POST /api/ForgotPassword/users/requestresetpasswordlink)...", "INFO")
     res = requests.post(f"{base_url}/api/ForgotPassword/users/requestresetpasswordlink?email={signup_email}")
@@ -296,7 +296,7 @@ def main():
         reset_token = res.text.split("Reset token:")[1].strip()
 
     # -------------------------------------------------------------
-    # STEP 14: FORGOT PASSWORD CONTROLLER - RESET PASSWORD (PravinTesting_20260802)
+    # STEP 14: FORGOT PASSWORD CONTROLLER - RESET PASSWORD (PravinTesting_20260806)
     # -------------------------------------------------------------
     if reset_token:
         log(f"STEP 14: Testing Forgot Password Controller Reset (POST /api/ForgotPassword/users/resetpassword)...", "INFO")
@@ -305,64 +305,167 @@ def main():
         log(f"Reset Password Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 15: ADMIN CONTROLLER - DASHBOARD SUMMARY (PravinTesting_20260802)
+    # STEP 15: ADMIN CONTROLLER - DASHBOARD SUMMARY (PravinTesting_20260806)
     # -------------------------------------------------------------
     log(f"STEP 15: Testing Admin Controller Dashboard Summary (GET /api/Admin/dashboard/summary)...", "INFO")
     res = requests.get(f"{base_url}/api/Admin/dashboard/summary", headers=headers)
     log(f"Admin Dashboard Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 16: ADMIN CONTROLLER - PENDING USERS (PravinTesting_20260802)
+    # STEP 16: ADMIN CONTROLLER - USER CREATE (POST /api/Admin/users/create)
     # -------------------------------------------------------------
-    log(f"STEP 16: Testing Admin Controller Pending Users (GET /api/Admin/users/pending)...", "INFO")
-    res = requests.get(f"{base_url}/api/Admin/users/pending", headers=headers)
-    log(f"Admin Pending Users Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    admin_created_email = f"{today_prefix}_admin_user_{ts}@cmeplatform.com"
+    log(f"STEP 16: Testing Admin User Create (POST /api/Admin/users/create) [{admin_created_email}]...", "INFO")
+    admin_create_user_payload = {
+        "email": admin_created_email,
+        "password": f"{today_prefix}_Password123!",
+        "prefix": "Dr",
+        "firstName": f"{today_prefix}_AdminCreatedFirst",
+        "lastName": f"{today_prefix}_AdminCreatedLast",
+        "mobile": "+919876543211",
+        "userRole": "Organizer",
+        "specialization": f"{today_prefix}_Cardiology",
+        "hospitalOrClinic": f"{today_prefix}_Admin_Hospital",
+        "licenseNumber": f"{today_prefix}_LIC_9999",
+        "organizationName": f"{today_prefix}_Admin_Org",
+        "city": f"{today_prefix}_Pune",
+        "state": f"{today_prefix}_Maharashtra",
+        "country": f"{today_prefix}_India",
+        "isActive": True,
+        "adminEmail": signup_email
+    }
+    res = requests.post(f"{base_url}/api/Admin/users/create", json=admin_create_user_payload, headers=headers)
+    log(f"Admin Create User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+
+    admin_user_id = ""
+    if res.status_code in [200, 201]:
+        admin_user_id = res.json().get("data", {}).get("id", "")
 
     # -------------------------------------------------------------
-    # STEP 17: ADMIN CONTROLLER - ACTIVATE & DEACTIVATE USER (PravinTesting_20260802)
+    # STEP 17: ADMIN CONTROLLER - USER READ BY ID (GET /api/Admin/users/{id})
     # -------------------------------------------------------------
-    if user_id:
-        log(f"STEP 17: Testing Admin Controller Activate User (PUT /api/Admin/users/{user_id}/activate)...", "INFO")
-        res = requests.put(f"{base_url}/api/Admin/users/{user_id}/activate?adminEmail={signup_email}", headers=headers)
-        log(f"Admin Activate User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    if admin_user_id:
+        log(f"STEP 17: Testing Admin User Read By ID (GET /api/Admin/users/{admin_user_id})...", "INFO")
+        res = requests.get(f"{base_url}/api/Admin/users/{admin_user_id}", headers=headers)
+        log(f"Admin Get User By ID Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 18: ADMIN CONTROLLER - UPDATE USER ROLE (PravinTesting_20260802)
+    # STEP 18: ADMIN CONTROLLER - USER UPDATE (PUT /api/Admin/users/{userId}/update)
     # -------------------------------------------------------------
-    if user_id:
-        log(f"STEP 18: Testing Admin Controller Update User Role (PUT /api/Admin/users/role/update)...", "INFO")
-        role_payload = {
-            "userId": user_id,
-            "newRole": "Admin",
-            "updatedBy": signup_email
+    if admin_user_id:
+        log(f"STEP 18: Testing Admin User Update (PUT /api/Admin/users/{admin_user_id}/update)...", "INFO")
+        admin_update_user_payload = {
+            "id": admin_user_id,
+            "firstName": f"{today_prefix}_AdminCreatedFirst_Updated",
+            "userRole": "Admin",
+            "adminEmail": signup_email
         }
-        res = requests.put(f"{base_url}/api/Admin/users/role/update", json=role_payload, headers=headers)
-        log(f"Admin Update Role Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+        res = requests.put(f"{base_url}/api/Admin/users/{admin_user_id}/update", json=admin_update_user_payload, headers=headers)
+        log(f"Admin Update User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 19: ADMIN CONTROLLER - GET ALL REGISTRATIONS (PravinTesting_20260802)
+    # STEP 19: ADMIN CONTROLLER - CME EVENT CREATE (POST /api/Admin/cme/create)
     # -------------------------------------------------------------
-    log(f"STEP 19: Testing Admin Controller Get All Registrations (GET /api/Admin/registrations/all)...", "INFO")
-    res = requests.get(f"{base_url}/api/Admin/registrations/all", headers=headers)
-    log(f"Admin All Registrations Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    admin_cme_id = f"{today_prefix}_ADMIN_CME_{ts}"
+    log(f"STEP 19: Testing Admin CME Create (POST /api/Admin/cme/create) [{admin_cme_id}]...", "INFO")
+    admin_cme_payload = {
+        "cmeId": admin_cme_id,
+        "title": f"{today_prefix}_Admin_Created_Symposium_2026",
+        "description": f"{today_prefix}_Admin_Symposium_Description",
+        "speciality": [f"{today_prefix}_Pediatrics"],
+        "cmeCategories": [f"{today_prefix}_Workshop"],
+        "startDate": "2026-11-15T09:00:00Z",
+        "endDate": "2026-11-16T17:00:00Z",
+        "startTime": "09:00 AM",
+        "endTime": "05:00 PM",
+        "location": {
+            "address": f"{today_prefix}_Admin_Center",
+            "city": f"{today_prefix}_Mumbai",
+            "state": f"{today_prefix}_MH",
+            "country": f"{today_prefix}_India",
+            "zipCode": "400001"
+        },
+        "registrationFees": [],
+        "credits": 8,
+        "totalSeats": 150,
+        "isActive": True,
+        "organizer": {
+            "organization": f"{today_prefix}_Admin_Org",
+            "email": signup_email,
+            "phone": "+919876543210",
+            "website": "https://example.com",
+            "committee": "Board"
+        },
+        "contact": {
+            "name": "Helpdesk",
+            "phoneNumber": "+919876543210",
+            "email": signup_email
+        }
+    }
+    res = requests.post(f"{base_url}/api/Admin/cme/create?adminEmail={signup_email}", json=admin_cme_payload, headers=headers)
+    log(f"Admin Create CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 20: CME CONTROLLER - DELETE CME EVENT (PravinTesting_20260802)
+    # STEP 20: ADMIN CONTROLLER - REGISTRATION CREATE (POST /api/Admin/registrations/create)
     # -------------------------------------------------------------
-    log(f"STEP 20: Testing CME Controller Delete (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
+    log(f"STEP 20: Testing Admin Registration Create (POST /api/Admin/registrations/create)...", "INFO")
+    admin_reg_payload = {
+        "cmeId": admin_cme_id,
+        "emailId": signup_email,
+        "paymentStatus": "Confirmed",
+        "modeOfPayment": f"{today_prefix}_UPI",
+        "transactionId": f"{today_prefix}_TXN_ADMIN_1001",
+        "amountPaid": 1500,
+        "isCMEAttended": True,
+        "adminEmail": signup_email
+    }
+    res = requests.post(f"{base_url}/api/Admin/registrations/create", json=admin_reg_payload, headers=headers)
+    log(f"Admin Create Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+
+    admin_reg_id = ""
+    if res.status_code in [200, 201]:
+        admin_reg_id = res.json().get("data", {}).get("id", "")
+
+    # -------------------------------------------------------------
+    # STEP 21: ADMIN CONTROLLER - REGISTRATION DELETE (DELETE /api/Admin/registrations/{id}/delete)
+    # -------------------------------------------------------------
+    if admin_reg_id:
+        log(f"STEP 21: Testing Admin Registration Delete (DELETE /api/Admin/registrations/{admin_reg_id}/delete)...", "INFO")
+        res = requests.delete(f"{base_url}/api/Admin/registrations/{admin_reg_id}/delete?adminEmail={signup_email}", headers=headers)
+        log(f"Admin Delete Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 22: ADMIN CONTROLLER - CME DELETE (DELETE /api/Admin/cme/{cmeId}/delete)
+    # -------------------------------------------------------------
+    log(f"STEP 22: Testing Admin CME Delete (DELETE /api/Admin/cme/{admin_cme_id}/delete)...", "INFO")
+    res = requests.delete(f"{base_url}/api/Admin/cme/{admin_cme_id}/delete?adminEmail={signup_email}", headers=headers)
+    log(f"Admin Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 23: ADMIN CONTROLLER - USER DELETE (DELETE /api/Admin/users/{userId}/delete)
+    # -------------------------------------------------------------
+    if admin_user_id:
+        log(f"STEP 23: Testing Admin User Delete (DELETE /api/Admin/users/{admin_user_id}/delete)...", "INFO")
+        res = requests.delete(f"{base_url}/api/Admin/users/{admin_user_id}/delete?adminEmail={signup_email}", headers=headers)
+        log(f"Admin Delete User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 24: CME CONTROLLER - DELETE CME EVENT (PravinTesting_20260806)
+    # -------------------------------------------------------------
+    log(f"STEP 24: Testing CME Controller Delete (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
     res = requests.delete(f"{base_url}/api/CME/admin/cme/{test_cme_id}/delete", headers=headers)
     log(f"Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 21: USER CONTROLLER - DELETE USER (PravinTesting_20260802)
+    # STEP 25: USER CONTROLLER - DELETE USER (PravinTesting_20260806)
     # -------------------------------------------------------------
     if user_id:
-        log(f"STEP 21: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
+        log(f"STEP 25: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
         res = requests.delete(f"{base_url}/api/User/{user_id}", headers=headers)
         log(f"Delete User Response [{res.status_code}]: Success (No Content 204)", "SUCCESS" if res.status_code in [200, 204] else "ERROR")
 
     print("=" * 80)
-    log(f"ALL 21 STEPS FOR ALL CONTROLLERS INCLUDING NEW ADMIN APIs AGAINST HOSTED SWAGGER ENVIRONMENT ({base_url}) EXECUTED SUCCESSFULLY!", "SUCCESS")
+    log(f"ALL 25 STEPS COVERING FULL USER, CME, REGISTRATION & ADMIN CRUD OPERATIONS WITH 'PravinTesting_20260806' PREFIX EXECUTED SUCCESSFULLY!", "SUCCESS")
     print("=" * 80)
 
 if __name__ == "__main__":

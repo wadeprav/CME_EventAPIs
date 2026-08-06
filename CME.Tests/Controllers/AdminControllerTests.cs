@@ -20,118 +20,164 @@ namespace CME.Tests.Controllers
             _controller = new AdminController(_adminServiceMock.Object);
         }
 
+        // ======================================================
+        // 1. DASHBOARD & USERS CRUD TESTS
+        // ======================================================
         [Fact]
         public async Task GetDashboardSummary_ReturnsOkWithMetrics()
         {
-            // Arrange
-            var mockSummary = new AdminDashboardSummaryDto
-            {
-                TotalUsers = 10,
-                ActiveUsers = 8,
-                PendingUsers = 2,
-                TotalDoctors = 7,
-                TotalOrganizers = 2,
-                TotalAdmins = 1,
-                TotalCMEs = 5,
-                ActiveCMEs = 4,
-                TotalRegistrations = 12,
-                TotalCreditsIssued = 36
-            };
-
+            var mockSummary = new AdminDashboardSummaryDto { TotalUsers = 10, ActiveUsers = 8 };
             _adminServiceMock.Setup(s => s.GetDashboardSummaryAsync()).ReturnsAsync(mockSummary);
 
-            // Act
             var result = await _controller.GetDashboardSummary();
-
-            // Assert
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             Assert.NotNull(okResult.Value);
         }
 
         [Fact]
-        public async Task GetPendingUsers_ReturnsOkWithList()
+        public async Task CreateUser_ValidDto_ReturnsOk()
         {
-            // Arrange
-            var pendingList = new List<User>
+            var dto = new AdminCreateUserDto
             {
-                new User { Id = "PravinTesting_20260802_pending_id_1", Email = "PravinTesting_20260802_pending@cme.com", IsActive = false }
+                Email = "PravinTesting_20260806_admin_created@cme.com",
+                Password = "PravinTesting_20260806_Password123!",
+                FirstName = "PravinTesting_20260806_AdminUser"
             };
+            var createdUser = new User { Id = "PravinTesting_20260806_id1", Email = dto.Email };
 
-            _adminServiceMock.Setup(s => s.GetPendingUsersAsync()).ReturnsAsync(pendingList);
+            _adminServiceMock.Setup(s => s.CreateUserAsync(dto)).ReturnsAsync(createdUser);
 
-            // Act
-            var result = await _controller.GetPendingUsers();
+            var result = await _controller.CreateUser(dto);
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
+        }
 
-            // Assert
+        [Fact]
+        public async Task GetUserById_ValidId_ReturnsOk()
+        {
+            var user = new User { Id = "PravinTesting_20260806_id1", Email = "PravinTesting_20260806_user@cme.com" };
+            _adminServiceMock.Setup(s => s.GetUserByIdAsync("PravinTesting_20260806_id1")).ReturnsAsync(user);
+
+            var result = await _controller.GetUserById("PravinTesting_20260806_id1");
             var okResult = Assert.IsType<OkObjectResult>(result.Result);
             Assert.NotNull(okResult.Value);
         }
 
         [Fact]
-        public async Task ActivateUser_ValidUserId_ReturnsOk()
+        public async Task UpdateUser_ValidUserId_ReturnsOk()
         {
-            // Arrange
-            _adminServiceMock.Setup(s => s.ActivateUserAsync("PravinTesting_20260802_user_id_1", "PravinTesting_20260802_admin@cme.com")).ReturnsAsync(true);
+            var dto = new AdminUpdateUserDto { Id = "PravinTesting_20260806_id1", FirstName = "UpdatedName" };
+            _adminServiceMock.Setup(s => s.UpdateUserAsync("PravinTesting_20260806_id1", dto)).ReturnsAsync(true);
 
-            // Act
-            var result = await _controller.ActivateUser("PravinTesting_20260802_user_id_1", "PravinTesting_20260802_admin@cme.com");
-
-            // Assert
+            var result = await _controller.UpdateUser("PravinTesting_20260806_id1", dto);
             var okResult = Assert.IsType<OkObjectResult>(result);
             Assert.NotNull(okResult.Value);
         }
 
         [Fact]
-        public async Task ActivateUser_UserNotFound_ReturnsNotFound()
+        public async Task DeleteUser_ValidUserId_ReturnsOk()
         {
-            // Arrange
-            _adminServiceMock.Setup(s => s.ActivateUserAsync("PravinTesting_20260802_invalid_id", null)).ReturnsAsync(false);
+            _adminServiceMock.Setup(s => s.DeleteUserAsync("PravinTesting_20260806_id1", "admin@cme.com")).ReturnsAsync(true);
 
-            // Act
-            var result = await _controller.ActivateUser("PravinTesting_20260802_invalid_id", null);
-
-            // Assert
-            Assert.IsType<NotFoundObjectResult>(result);
+            var result = await _controller.DeleteUser("PravinTesting_20260806_id1", "admin@cme.com");
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
         }
 
+        // ======================================================
+        // 2. CME EVENT CRUD TESTS
+        // ======================================================
         [Fact]
-        public async Task UpdateUserRole_ValidPayload_ReturnsOk()
+        public async Task CreateCME_ValidPayload_ReturnsOk()
         {
-            // Arrange
-            var dto = new UpdateUserRoleDto
-            {
-                UserId = "PravinTesting_20260802_user_id_1",
-                NewRole = "Admin",
-                UpdatedBy = "PravinTesting_20260802_superadmin@cme.com"
-            };
+            var cme = new CMEModel { CMEId = "PravinTesting_20260806_CME_1", Title = "PravinTesting_20260806_Title" };
+            _adminServiceMock.Setup(s => s.CreateCMEAsync(cme, "admin@cme.com")).ReturnsAsync(cme);
 
-            _adminServiceMock.Setup(s => s.UpdateUserRoleAsync(dto.UserId, dto.NewRole, dto.UpdatedBy)).ReturnsAsync(true);
-
-            // Act
-            var result = await _controller.UpdateUserRole(dto);
-
-            // Assert
+            var result = await _controller.CreateCME(cme, "admin@cme.com");
             var okResult = Assert.IsType<OkObjectResult>(result);
             Assert.NotNull(okResult.Value);
         }
 
         [Fact]
-        public async Task ToggleCMEStatus_ValidCME_ReturnsOk()
+        public async Task GetCMEById_ValidCMEId_ReturnsOk()
         {
-            // Arrange
-            var dto = new ToggleCMEStatusDto
+            var cme = new CMEModel { CMEId = "PravinTesting_20260806_CME_1", Title = "PravinTesting_20260806_Title" };
+            _adminServiceMock.Setup(s => s.GetCMEByIdAsync("PravinTesting_20260806_CME_1")).ReturnsAsync(cme);
+
+            var result = await _controller.GetCMEById("PravinTesting_20260806_CME_1");
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
+        public async Task UpdateCME_ValidCMEId_ReturnsOk()
+        {
+            var dto = new CMEUpdateDTO { Title = "Updated Title" };
+            _adminServiceMock.Setup(s => s.UpdateCMEAsync("PravinTesting_20260806_CME_1", dto, "admin@cme.com")).ReturnsAsync(true);
+
+            var result = await _controller.UpdateCME("PravinTesting_20260806_CME_1", dto, "admin@cme.com");
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
+        public async Task DeleteCME_ValidCMEId_ReturnsOk()
+        {
+            _adminServiceMock.Setup(s => s.DeleteCMEAsync("PravinTesting_20260806_CME_1", "admin@cme.com")).ReturnsAsync(true);
+
+            var result = await _controller.DeleteCME("PravinTesting_20260806_CME_1", "admin@cme.com");
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        // ======================================================
+        // 3. REGISTRATION CRUD TESTS
+        // ======================================================
+        [Fact]
+        public async Task CreateRegistration_ValidDto_ReturnsOk()
+        {
+            var dto = new AdminCreateRegistrationDto
             {
-                CMEId = "PravinTesting_20260802_CME_123",
-                IsActive = true,
-                UpdatedBy = "PravinTesting_20260802_admin@cme.com"
+                CMEId = "PravinTesting_20260806_CME_1",
+                EmailId = "PravinTesting_20260806_user@cme.com"
             };
+            var reg = new CMERegistrationByUser { Id = "PravinTesting_20260806_reg1", CMEId = dto.CMEId, EmailId = dto.EmailId };
 
-            _adminServiceMock.Setup(s => s.ToggleCMEStatusAsync(dto.CMEId, dto.IsActive, dto.UpdatedBy)).ReturnsAsync(true);
+            _adminServiceMock.Setup(s => s.CreateRegistrationAsync(dto)).ReturnsAsync(reg);
 
-            // Act
-            var result = await _controller.ToggleCMEStatus(dto);
+            var result = await _controller.CreateRegistration(dto);
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
+        }
 
-            // Assert
+        [Fact]
+        public async Task GetRegistrationById_ValidId_ReturnsOk()
+        {
+            var reg = new CMERegistrationByUser { Id = "PravinTesting_20260806_reg1", CMEId = "CME1" };
+            _adminServiceMock.Setup(s => s.GetRegistrationByIdAsync("PravinTesting_20260806_reg1")).ReturnsAsync(reg);
+
+            var result = await _controller.GetRegistrationById("PravinTesting_20260806_reg1");
+            var okResult = Assert.IsType<OkObjectResult>(result.Result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
+        public async Task UpdateRegistration_ValidId_ReturnsOk()
+        {
+            var dto = new AdminUpdateRegistrationDto { RegistrationId = "PravinTesting_20260806_reg1", IsCMEAttended = true };
+            _adminServiceMock.Setup(s => s.UpdateRegistrationAsync("PravinTesting_20260806_reg1", dto)).ReturnsAsync(true);
+
+            var result = await _controller.UpdateRegistration("PravinTesting_20260806_reg1", dto);
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
+        public async Task DeleteRegistration_ValidId_ReturnsOk()
+        {
+            _adminServiceMock.Setup(s => s.DeleteRegistrationAsync("PravinTesting_20260806_reg1", "admin@cme.com")).ReturnsAsync(true);
+
+            var result = await _controller.DeleteRegistration("PravinTesting_20260806_reg1", "admin@cme.com");
             var okResult = Assert.IsType<OkObjectResult>(result);
             Assert.NotNull(okResult.Value);
         }
