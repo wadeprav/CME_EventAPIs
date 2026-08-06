@@ -150,6 +150,9 @@ namespace CME
             // Register CME Service
             services.AddScoped<ICMEService, CMEService>();
 
+            // Register Admin Service
+            services.AddScoped<IAdminService, AdminService>();
+
             // Register Forgot Password Service
             services.AddScoped<ForgotPasswordService>();
 

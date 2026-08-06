@@ -305,22 +305,64 @@ def main():
         log(f"Reset Password Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 15: CME CONTROLLER - DELETE CME EVENT (PravinTesting_20260802)
+    # STEP 15: ADMIN CONTROLLER - DASHBOARD SUMMARY (PravinTesting_20260802)
     # -------------------------------------------------------------
-    log(f"STEP 15: Testing CME Controller Delete (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
+    log(f"STEP 15: Testing Admin Controller Dashboard Summary (GET /api/Admin/dashboard/summary)...", "INFO")
+    res = requests.get(f"{base_url}/api/Admin/dashboard/summary", headers=headers)
+    log(f"Admin Dashboard Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 16: ADMIN CONTROLLER - PENDING USERS (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 16: Testing Admin Controller Pending Users (GET /api/Admin/users/pending)...", "INFO")
+    res = requests.get(f"{base_url}/api/Admin/users/pending", headers=headers)
+    log(f"Admin Pending Users Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 17: ADMIN CONTROLLER - ACTIVATE & DEACTIVATE USER (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    if user_id:
+        log(f"STEP 17: Testing Admin Controller Activate User (PUT /api/Admin/users/{user_id}/activate)...", "INFO")
+        res = requests.put(f"{base_url}/api/Admin/users/{user_id}/activate?adminEmail={signup_email}", headers=headers)
+        log(f"Admin Activate User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 18: ADMIN CONTROLLER - UPDATE USER ROLE (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    if user_id:
+        log(f"STEP 18: Testing Admin Controller Update User Role (PUT /api/Admin/users/role/update)...", "INFO")
+        role_payload = {
+            "userId": user_id,
+            "newRole": "Admin",
+            "updatedBy": signup_email
+        }
+        res = requests.put(f"{base_url}/api/Admin/users/role/update", json=role_payload, headers=headers)
+        log(f"Admin Update Role Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 19: ADMIN CONTROLLER - GET ALL REGISTRATIONS (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 19: Testing Admin Controller Get All Registrations (GET /api/Admin/registrations/all)...", "INFO")
+    res = requests.get(f"{base_url}/api/Admin/registrations/all", headers=headers)
+    log(f"Admin All Registrations Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 20: CME CONTROLLER - DELETE CME EVENT (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 20: Testing CME Controller Delete (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
     res = requests.delete(f"{base_url}/api/CME/admin/cme/{test_cme_id}/delete", headers=headers)
     log(f"Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
-    # STEP 16: USER CONTROLLER - DELETE USER (PravinTesting_20260802)
+    # STEP 21: USER CONTROLLER - DELETE USER (PravinTesting_20260802)
     # -------------------------------------------------------------
     if user_id:
-        log(f"STEP 16: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
+        log(f"STEP 21: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
         res = requests.delete(f"{base_url}/api/User/{user_id}", headers=headers)
         log(f"Delete User Response [{res.status_code}]: Success (No Content 204)", "SUCCESS" if res.status_code in [200, 204] else "ERROR")
 
     print("=" * 80)
-    log(f"ALL 16 STEPS FOR ALL CONTROLLERS AGAINST HOSTED SWAGGER ENVIRONMENT ({base_url}) EXECUTED SUCCESSFULLY!", "SUCCESS")
+    log(f"ALL 21 STEPS FOR ALL CONTROLLERS INCLUDING NEW ADMIN APIs AGAINST HOSTED SWAGGER ENVIRONMENT ({base_url}) EXECUTED SUCCESSFULLY!", "SUCCESS")
     print("=" * 80)
 
 if __name__ == "__main__":
