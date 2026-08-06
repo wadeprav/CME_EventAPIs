@@ -1,7 +1,8 @@
-﻿using CME.Interfaces;
+using CME.Interfaces;
 using CME.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -14,27 +15,17 @@ namespace CME.Controllers
     {
         private readonly ICMEService _repository;
         private readonly IWhatsAppNotificationService _whatsAppService;
+        private readonly ILogger<CMEController> _logger;
+
         public CMEController(
-           ICMEService repository,
-           IWhatsAppNotificationService whatsAppService)
+            ICMEService repository,
+            IWhatsAppNotificationService whatsAppService,
+            ILogger<CMEController> logger = null)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _whatsAppService = whatsAppService ?? throw new ArgumentNullException(nameof(whatsAppService));
+            _logger = logger;
         }
-        //[HttpGet("test/whatsapp")]
-        //public async Task<IActionResult> TestWhatsApp(string MobileNumberWithCountryCode)
-        //{
-        //    var sid = await _whatsAppService.SendMessageAsync(
-        //        MobileNumberWithCountryCode,
-        //        "Hello from CME WhatsApp 🚀"
-        //    );
-
-        //    return Ok(new
-        //    {
-        //        message = "WhatsApp message sent successfully",
-        //        messageSid = sid
-        //    });
-        //}
 
         // ================= GET ALL CMEs =================
         [HttpGet("cme")]
@@ -60,6 +51,7 @@ namespace CME.Controllers
             [FromQuery] string organizerEmail = null
         )
         {
+            _logger?.LogInformation($"[CME CONTROLLER] Querying CMEs. CMEId: '{cmeId}', Title: '{title}', Speciality: '{speciality}', City: '{city}'.");
 
             var result = _repository.GetAllCME(
                 cmeId,
@@ -87,18 +79,24 @@ namespace CME.Controllers
         }
 
         // ================= ADD CME (ADMIN) =================
-        //[Authorize]
         [HttpPost("admin/cme/add")]
         public IActionResult AddEvent([FromBody] CMEModel cmeEvent)
         {
+            _logger?.LogInformation($"[CME CONTROLLER] Adding CME Event. Title: '{cmeEvent?.Title}', ID: '{cmeEvent?.CMEId}'.");
+
             if (cmeEvent == null)
+            {
+                _logger?.LogWarning("[CME CONTROLLER] AddEvent failed: Payload is null.");
                 return BadRequest(new
                 {
                     status = 400,
                     message = "Invalid CME payload."
                 });
+            }
 
             _repository.AddCME(cmeEvent);
+
+            _logger?.LogInformation($"[CME CONTROLLER] CME Event added successfully. ID: '{cmeEvent.CMEId}', Title: '{cmeEvent.Title}'.");
 
             return Ok(new
             {
@@ -110,27 +108,36 @@ namespace CME.Controllers
         }
 
         // ================= UPDATE CME (ADMIN) =================
-        //[Authorize]
         [HttpPut("admin/cme/{cmeId}/update")]
         public IActionResult UpdateEvent(
             string cmeId,
             [FromBody] CMEUpdateDTO cmeUpdate)
         {
+            _logger?.LogInformation($"[CME CONTROLLER] Updating CME Event ID: '{cmeId}'.");
+
             if (cmeUpdate == null)
+            {
+                _logger?.LogWarning($"[CME CONTROLLER] UpdateEvent failed for ID '{cmeId}': Update payload is null.");
                 return BadRequest(new
                 {
                     status = 400,
                     message = "Invalid update payload."
                 });
+            }
 
             var updated = _repository.UpdateCME(cmeId, cmeUpdate);
 
             if (!updated)
+            {
+                _logger?.LogWarning($"[CME CONTROLLER] UpdateEvent failed for ID '{cmeId}': Event not found or update modified 0 records.");
                 return BadRequest(new
                 {
                     status = 400,
                     message = $"Failed to update the CME Event for {cmeId}."
                 });
+            }
+
+            _logger?.LogInformation($"[CME CONTROLLER] CME Event '{cmeId}' updated successfully.");
 
             return Ok(new
             {
@@ -140,25 +147,34 @@ namespace CME.Controllers
         }
 
         // ================= DELETE CME (ADMIN) =================
-      //  [Authorize]
         [HttpDelete("admin/cme/{cmeId}/delete")]
         public IActionResult DeleteCME(string cmeId)
         {
+            _logger?.LogInformation($"[CME CONTROLLER] Deleting CME Event ID: '{cmeId}'.");
+
             if (string.IsNullOrWhiteSpace(cmeId))
+            {
+                _logger?.LogWarning("[CME CONTROLLER] DeleteCME failed: CME ID parameter is missing.");
                 return BadRequest(new
                 {
                     status = 400,
                     message = "CME ID is required for deletion."
                 });
+            }
 
             var deleted = _repository.DeleteCME(cmeId, out string title);
 
             if (!deleted)
+            {
+                _logger?.LogWarning($"[CME CONTROLLER] DeleteCME failed: Event ID '{cmeId}' not found.");
                 return NotFound(new
                 {
                     status = 404,
                     message = $"CME Event with ID '{cmeId}' was not found."
                 });
+            }
+
+            _logger?.LogInformation($"[CME CONTROLLER] CME Event '{title}' (ID: '{cmeId}') deleted successfully.");
 
             return Ok(new
             {

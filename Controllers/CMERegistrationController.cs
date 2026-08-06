@@ -3,6 +3,7 @@ using CME.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -14,22 +15,29 @@ namespace CME.Controllers
     public class CMERegistrationController : ControllerBase
     {
         private readonly ICMERegistrationService _cmeRegistrationService;
+        private readonly ILogger<CMERegistrationController> _logger;
 
-        public CMERegistrationController(ICMERegistrationService cmeRegistrationService)
+        public CMERegistrationController(
+            ICMERegistrationService cmeRegistrationService,
+            ILogger<CMERegistrationController> logger = null)
         {
             _cmeRegistrationService = cmeRegistrationService
                 ?? throw new ArgumentNullException(nameof(cmeRegistrationService));
+            _logger = logger;
         }
 
         // ======================================================
         // REGISTER USER FOR CME
         // ======================================================
-        //[Authorize]
         [HttpPost("registerCME")]
         public async Task<IActionResult> RegisterForCME(
             [FromBody] CMERegistrationByUser registrationInfo)
         {
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Processing CME Registration. CMEId: '{registrationInfo?.CMEId}', Email: '{registrationInfo?.EmailId}'.");
+
             if (!ModelState.IsValid)
+            {
+                _logger?.LogWarning($"[CME REGISTRATION CONTROLLER] RegisterForCME model validation failed for CMEId: '{registrationInfo?.CMEId}', Email: '{registrationInfo?.EmailId}'.");
                 return BadRequest(new
                 {
                     status = 400,
@@ -38,8 +46,11 @@ namespace CME.Controllers
                               $"EmailId: '{registrationInfo?.EmailId ?? "N/A"}'.",
                     errors = ModelState
                 });
+            }
 
             await _cmeRegistrationService.RegisterUserForCME(registrationInfo);
+
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] CME Registration confirmed. CMEId: '{registrationInfo.CMEId}', Email: '{registrationInfo.EmailId}'.");
 
             return Ok(new
             {
@@ -62,16 +73,21 @@ namespace CME.Controllers
             [FromQuery] string emailId,
             [FromQuery] string cmeId)
         {
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Querying CME Registration. Email: '{emailId}', CMEId: '{cmeId}'.");
+
             var result = await _cmeRegistrationService
                 .GetCMERegistrationByUserByCME(emailId, cmeId);
 
             if (result == null || result.Count == 0)
+            {
+                _logger?.LogWarning($"[CME REGISTRATION CONTROLLER] GetByUser returned no records for Email: '{emailId}', CMEId: '{cmeId}'.");
                 return NotFound(new
                 {
                     status = 404,
                     message = $"No CME registrations found. " +
                               $"CMEId: '{cmeId}', EmailId: '{emailId}'."
                 });
+            }
 
             return Ok(new
             {
@@ -86,14 +102,17 @@ namespace CME.Controllers
         // ======================================================
         // UPDATE PAYMENT STATUS & ATTENDANCE
         // ======================================================
-        //[Authorize]
         [HttpPut("UpdateCMERegistration")]
         [HttpPatch("UpdateCMERegistration")]
         [HttpPost("UpdateCMERegistration")]
         public async Task<IActionResult> UpdateStatus(
             [FromBody] UpdateCMEStatusDto dto)
         {
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Updating Registration status. CMEId: '{dto?.CMEId}', Email: '{dto?.EmailId}', PaymentStatus: '{dto?.PaymentStatus}', Attended: '{dto?.IsCMEAttended}'.");
+
             if (!ModelState.IsValid)
+            {
+                _logger?.LogWarning($"[CME REGISTRATION CONTROLLER] UpdateStatus validation failed for CMEId: '{dto?.CMEId}', Email: '{dto?.EmailId}'.");
                 return BadRequest(new
                 {
                     status = 400,
@@ -102,8 +121,11 @@ namespace CME.Controllers
                               $"EmailId: '{dto?.EmailId ?? "N/A"}'.",
                     errors = ModelState
                 });
+            }
 
             await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
+
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Registration updated successfully. CMEId: '{dto.CMEId}', Email: '{dto.EmailId}'.");
 
             return Ok(new
             {
@@ -134,12 +156,16 @@ namespace CME.Controllers
             [FromForm] string certificateNumber,
             [FromForm] IFormFileCollection files)
         {
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Uploading Certificate Attachments. CMEId: '{cmeId}', Email: '{emailId}', Certificate#: '{certificateNumber}', FileCount: {files?.Count}.");
+
             await _cmeRegistrationService.AddCertificateAttachmentsAsync(
                 cmeId,
                 emailId,
                 certificateNumber,
                 files
             );
+
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Certificate attachments uploaded successfully for Certificate#: '{certificateNumber}'.");
 
             return Ok(new
             {
@@ -151,7 +177,7 @@ namespace CME.Controllers
                     cmeId,
                     emailId,
                     certificateNumber,
-                    uploadedFileCount = files.Count,
+                    uploadedFileCount = files?.Count ?? 0,
                     uploadedOn = DateTime.UtcNow
                 }
             });
@@ -168,12 +194,16 @@ namespace CME.Controllers
             [FromQuery] string certificateNumber,
             [FromQuery] string fileName)
         {
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Deleting Certificate Attachment. CMEId: '{cmeId}', Email: '{emailId}', Certificate#: '{certificateNumber}', FileName: '{fileName}'.");
+
             await _cmeRegistrationService.DeleteCertificateAttachmentAsync(
                 cmeId,
                 emailId,
                 certificateNumber,
                 fileName
             );
+
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Certificate attachment '{fileName}' deleted successfully.");
 
             return Ok(new
             {

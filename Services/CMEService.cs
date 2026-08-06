@@ -2,6 +2,7 @@ using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using System;
@@ -17,12 +18,14 @@ namespace CME.Services
         private readonly IMongoCollection<CMEModel> _cmes;
         private readonly IWhatsAppNotificationService _whatsAppService;
         private readonly WhatsAppSettings _whatsAppSettings;
+        private readonly ILogger<CMEService> _logger;
 
         public CMEService(
             IMongoClient client,
             IConfiguration configuration,
             IWhatsAppNotificationService whatsAppService,
-            IOptions<WhatsAppSettings> whatsAppOptions)
+            IOptions<WhatsAppSettings> whatsAppOptions,
+            ILogger<CMEService> logger = null)
         {
             var databaseName = configuration["MongoDB:DatabaseName"];
             var database = client.GetDatabase(databaseName);
@@ -30,6 +33,7 @@ namespace CME.Services
             _cmes = database.GetCollection<CMEModel>("cmes");
             _whatsAppService = whatsAppService;
             _whatsAppSettings = whatsAppOptions.Value;
+            _logger = logger;
         }
         // ================= ADD CME =================
         public bool AddCME(CMEModel cmeEvent)

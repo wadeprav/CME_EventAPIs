@@ -1,6 +1,7 @@
 using CME.Services;
 using CME.Utilities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Threading.Tasks;
 
@@ -11,18 +12,29 @@ namespace CME.Controllers
     public class ForgotPasswordController : ControllerBase
     {
         private readonly ForgotPasswordService _forgotPasswordService;
+        private readonly ILogger<ForgotPasswordController> _logger;
 
-        public ForgotPasswordController(ForgotPasswordService forgotPasswordService)
+        public ForgotPasswordController(
+            ForgotPasswordService forgotPasswordService,
+            ILogger<ForgotPasswordController> logger = null)
         {
-            _forgotPasswordService = forgotPasswordService;
+            _forgotPasswordService = forgotPasswordService ?? throw new ArgumentNullException(nameof(forgotPasswordService));
+            _logger = logger;
         }
 
         [HttpPost("users/requestresetpasswordlink")]
         public async Task<IActionResult> RequestResetPassword(string email)
         {
+            _logger?.LogInformation($"[FORGOT PASSWORD CONTROLLER] Password reset link requested for Email: '{email}'.");
+
             try
             {
-                // Generate a reset token and send it to the user's email
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    _logger?.LogWarning("[FORGOT PASSWORD CONTROLLER] RequestResetPassword failed: Email parameter is missing.");
+                    return BadRequest("Email address is required.");
+                }
+
                 string resetToken = await _forgotPasswordService.GenerateResetToken(email);
 
                 var subject = "🔒 Password Reset Request | CME Portal";
@@ -50,10 +62,13 @@ namespace CME.Controllers
 
                 EmailSender.SendEmail(subject, htmlBody);
 
+                _logger?.LogInformation($"[FORGOT PASSWORD CONTROLLER] Reset token generated and email dispatched for Email: '{email}'. Token: '{resetToken}'.");
+
                 return Ok($"Reset token sent to the email. Reset token: {resetToken}");
             }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, $"[FORGOT PASSWORD CONTROLLER] Exception in RequestResetPassword for Email '{email}': {ex.Message}");
                 return StatusCode(500, $"Internal Server Error: {ex.Message}");
             }
         }
@@ -61,9 +76,10 @@ namespace CME.Controllers
         [HttpPost("users/resetpassword")]
         public async Task<IActionResult> ResetPassword(string email, string resetToken, string newPassword)
         {
+            _logger?.LogInformation($"[FORGOT PASSWORD CONTROLLER] Reset password submission for Email: '{email}', ResetToken: '{resetToken}'.");
+
             try
             {
-                // Reset the user's password using the reset token
                 bool resetSuccess = await _forgotPasswordService.ResetPassword(email, resetToken, newPassword);
 
                 if (resetSuccess)
@@ -85,6 +101,7 @@ namespace CME.Controllers
 
                     EmailSender.SendEmail(subject, htmlBody);
 
+                    _logger?.LogInformation($"[FORGOT PASSWORD CONTROLLER] Password reset succeeded for Email: '{email}'.");
                     return Ok("Password reset successful.");
                 }
                 else
@@ -103,38 +120,15 @@ namespace CME.Controllers
 
                     EmailSender.SendEmail(subject, htmlBody);
 
+                    _logger?.LogWarning($"[FORGOT PASSWORD CONTROLLER] Password reset failed for Email: '{email}'. Invalid reset token or email mismatch.");
                     return BadRequest("Invalid reset token or email.");
                 }
             }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, $"[FORGOT PASSWORD CONTROLLER] Exception in ResetPassword for Email '{email}': {ex.Message}");
                 return StatusCode(500, $"Internal Server Error: {ex.Message}");
             }
         }
-        //[HttpPost("users/forgotuserid")]
-        //public async Task<IActionResult> ForgotUserId(string email)
-        //{
-        //    try
-        //    {
-        //        // Implement logic to retrieve the user's ID based on their email
-        //        // You can use your user service to do this
-        //        string userId = await _forgotPasswordService.GetUserIdByEmail(email);
-
-        //        if (!string.IsNullOrEmpty(userId))
-        //        {
-        //            EmailSender.SendEmail("Username sent", $"Username: {userId}");
-        //            return Ok(userId);
-        //        }
-        //        else
-        //        {
-        //            return NotFound("User not found for the provided email.");
-        //        }
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        // Handle exceptions here
-        //        return StatusCode(500, $"Internal Server Error: {ex.Message}");
-        //    }
-        //}
     }
 }

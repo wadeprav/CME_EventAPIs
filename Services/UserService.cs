@@ -2,6 +2,7 @@ using CME.Interfaces;
 using CME.Model;
 using CME.Utilities;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using System;
@@ -16,19 +17,21 @@ namespace CME.Services
     {
         private readonly IMongoCollection<User> _users;
         private readonly IWhatsAppNotificationService _whatsAppService;
+        private readonly ILogger<UserService> _logger;
 
         public UserService(
             IMongoClient client,
             IConfiguration configuration,
-            IWhatsAppNotificationService whatsAppService)
+            IWhatsAppNotificationService whatsAppService,
+            ILogger<UserService> logger = null)
         {
             var databaseName = configuration.GetValue<string>("MongoDb:DatabaseName");
-
             var database = client.GetDatabase(databaseName);
             _users = database.GetCollection<User>("users");
 
             _whatsAppService = whatsAppService
                 ?? throw new ArgumentNullException(nameof(whatsAppService));
+            _logger = logger;
         }
 
         // ===============================
@@ -36,6 +39,7 @@ namespace CME.Services
         // ===============================
         public async Task<IEnumerable<User>> GetAll()
         {
+            _logger?.LogInformation("[USER SERVICE] Querying all user records from MongoDB.");
             return await _users.Find(Builders<User>.Filter.Empty).ToListAsync();
         }
 
@@ -44,20 +48,32 @@ namespace CME.Services
         // ===============================
         public async Task<User?> GetUser(string? id, string? email = null)
         {
+            _logger?.LogInformation($"[USER SERVICE] GetUser lookup. ID: '{id}', Email: '{email}'.");
+
             if (string.IsNullOrEmpty(id) && string.IsNullOrEmpty(email))
                 throw new ArgumentException("Either id or email must be provided.");
 
             var filters = new List<FilterDefinition<User>>();
 
             if (!string.IsNullOrEmpty(id))
+            {
                 filters.Add(Builders<User>.Filter.Eq(u => u.Id, id));
+            }
 
             if (!string.IsNullOrEmpty(email))
+            {
                 filters.Add(Builders<User>.Filter.Eq(u => u.Email, email.ToLower()));
+            }
 
-            var finalFilter = Builders<User>.Filter.And(filters);
+            var combinedFilter = Builders<User>.Filter.And(filters);
+            var user = await _users.Find(combinedFilter).FirstOrDefaultAsync();
 
-            return await _users.Find(finalFilter).FirstOrDefaultAsync();
+            if (user == null)
+            {
+                _logger?.LogInformation($"[USER SERVICE] GetUser: User record not found for ID: '{id}', Email: '{email}'.");
+            }
+
+            return user;
         }
 
         // ===============================
@@ -68,17 +84,27 @@ namespace CME.Services
             if (loginDto == null)
                 throw new ArgumentNullException(nameof(loginDto));
 
-            var email = loginDto.Email.ToLower();
+            var email = loginDto.Email?.ToLower()?.Trim();
+            _logger?.LogInformation($"[USER SERVICE] CheckLogin for Email: '{email}'.");
 
             var user = await _users
                 .Find(u => u.Email == email && u.IsActive)
                 .FirstOrDefaultAsync();
 
             if (user == null)
+            {
+                _logger?.LogWarning($"[USER SERVICE] CheckLogin failed: Account for Email '{email}' not found or inactive.");
                 return null;
+            }
 
-            // ⚠️ Replace with HASH verification in future
-            return user.Password == loginDto.Password ? user : null;
+            if (user.Password != loginDto.Password)
+            {
+                _logger?.LogWarning($"[USER SERVICE] CheckLogin failed: Password mismatch for Email '{email}'.");
+                return null;
+            }
+
+            _logger?.LogInformation($"[USER SERVICE] CheckLogin succeeded for Email: '{email}', User ID: '{user.Id}'.");
+            return user;
         }
 
         // ===============================
@@ -89,7 +115,8 @@ namespace CME.Services
             if (user == null)
                 throw new ArgumentNullException(nameof(user));
 
-            user.Email = user.Email.ToLower();
+            user.Email = user.Email.ToLower().Trim();
+            _logger?.LogInformation($"[USER SERVICE] Executing User Create/Signup for Email: '{user.Email}'.");
 
             // 🔒 Duplicate Email Check
             var emailExists = await _users
@@ -97,17 +124,21 @@ namespace CME.Services
                 .AnyAsync();
 
             if (emailExists)
+            {
+                _logger?.LogWarning($"[USER SERVICE] Create failed: Duplicate Email '{user.Email}' already in use.");
                 throw new InvalidOperationException("Email already in use. Please use a different email address.");
+            }
 
             try
             {
                 // ✅ FORCE DEFAULTS AT INSERT
                 user.CreatedAt = DateTime.UtcNow;
-                user.CreatedBy = user.Email + "(" + user.UserRole.ToString() + ")";              // or user.Email / AdminId
+                user.CreatedBy = user.Email + "(" + (user.UserRole ?? "Doctor") + ")";
                 user.UpdatedAt = null;
                 user.UpdatedBy = null;
 
                 await _users.InsertOneAsync(user);
+                _logger?.LogInformation($"[USER SERVICE] User document inserted successfully in MongoDB. Assigned ID: '{user.Id}'.");
 
                 // 🔔 SEND SIGNUP EMAIL (HTML)
                 SendUserSignupEmail(user);
@@ -117,6 +148,7 @@ namespace CME.Services
             }
             catch (MongoWriteException ex)
             {
+                _logger?.LogError(ex, $"[USER SERVICE] MongoWriteException on User Create for Email '{user.Email}': {ex.Message}");
                 throw new Exception("Failed to create user.", ex);
             }
         }
@@ -129,13 +161,15 @@ namespace CME.Services
             if (user == null)
                 throw new ArgumentNullException(nameof(user));
 
+            _logger?.LogInformation($"[USER SERVICE] Executing User Update for User ID: '{user.Id}', Email: '{user.Email}'.");
+
             try
             {
                 if (!string.IsNullOrWhiteSpace(user.Email))
                     user.Email = user.Email.ToLower().Trim();
 
                 user.UpdatedAt = DateTime.UtcNow;
-                user.UpdatedBy = user.Email + "(" + user.UserRole.ToString() + ")";
+                user.UpdatedBy = user.Email + "(" + (user.UserRole ?? "Doctor") + ")";
 
                 var result = await _users.ReplaceOneAsync(
                     u => u.Id == user.Id,
@@ -143,10 +177,16 @@ namespace CME.Services
                 );
 
                 if (result.MatchedCount == 0)
+                {
+                    _logger?.LogWarning($"[USER SERVICE] Update failed: User ID '{user.Id}' not found in MongoDB.");
                     throw new KeyNotFoundException("User not found.");
+                }
+
+                _logger?.LogInformation($"[USER SERVICE] User ID '{user.Id}' updated successfully in MongoDB.");
             }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, $"[USER SERVICE] Exception on User Update for User ID '{user.Id}': {ex.Message}");
                 throw new Exception("Error occurred while updating user.", ex);
             }
         }
@@ -159,13 +199,22 @@ namespace CME.Services
             if (string.IsNullOrEmpty(id))
                 throw new ArgumentException("User id is required.");
 
+            _logger?.LogInformation($"[USER SERVICE] Deleting user record for ID: '{id}'.");
             var result = await _users.DeleteOneAsync(u => u.Id == id);
 
             if (result.DeletedCount == 0)
+            {
+                _logger?.LogWarning($"[USER SERVICE] Delete failed: User ID '{id}' not found in MongoDB.");
                 throw new KeyNotFoundException("User not found.");
+            }
+
+            _logger?.LogInformation($"[USER SERVICE] User ID '{id}' deleted successfully from MongoDB.");
         }
+
         private void SendUserSignupEmail(User user)
         {
+            _logger?.LogInformation($"[USER SERVICE] Generating signup email for User Email: '{user.Email}'.");
+
             var subject = "🎉 Welcome to CME Platform – Your Account Is Ready";
 
             var templatePath = Path.Combine(
@@ -199,21 +248,22 @@ namespace CME.Services
             );
 
             EmailSender.SendEmail(subject, htmlBody);
+            _logger?.LogInformation($"[USER SERVICE] Signup email dispatched to Email: '{user.Email}'.");
         }
+
         // ===============================
         // WHATSAPP WELCOME MESSAGE
         // ===============================
         private async Task SendUserWelcomeWhatsApp(User user)
         {
-            if (user == null)
+            if (user == null || string.IsNullOrWhiteSpace(user.Mobile))
                 return;
 
-            if (string.IsNullOrWhiteSpace(user.Mobile))
-                return;
-
-            // Ensure E.164 format
             if (!user.Mobile.StartsWith("+"))
+            {
+                _logger?.LogInformation($"[USER SERVICE] WhatsApp welcome message skipped: Mobile number '{user.Mobile}' is not in E.164 format.");
                 return;
+            }
 
             var templatePath = Path.Combine(
                 Directory.GetCurrentDirectory(),
@@ -222,7 +272,10 @@ namespace CME.Services
             );
 
             if (!File.Exists(templatePath))
+            {
+                _logger?.LogWarning($"[USER SERVICE] WhatsApp template file not found at path: {templatePath}");
                 return;
+            }
 
             var fullName = $"{user.Prefix} {user.FirstName} {user.LastName}".Trim();
 
@@ -232,7 +285,7 @@ namespace CME.Services
                 {
                     { "USER_NAME", string.IsNullOrWhiteSpace(fullName) ? "User" : fullName },
                     { "USER_EMAIL", user.Email },
-                    { "USER_ROLE", user.UserRole },
+                    { "USER_ROLE", user.UserRole ?? "Doctor" },
                     { "ACCOUNT_STATUS", user.IsActive ? "Active" : "Pending Activation" },
                     { "CREATED_ON", user.CreatedAt.ToString("dd MMM yyyy hh:mm tt") }
                 }
@@ -241,10 +294,11 @@ namespace CME.Services
             try
             {
                 await _whatsAppService.SendMessageAsync(user.Mobile, message);
+                _logger?.LogInformation($"[USER SERVICE] WhatsApp welcome message sent to Mobile: '{user.Mobile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[WARNING] WhatsApp welcome message skipped or failed: {ex.Message}");
+                _logger?.LogWarning(ex, $"[USER SERVICE] WhatsApp welcome message notice for Mobile '{user.Mobile}': {ex.Message}");
             }
         }
     }

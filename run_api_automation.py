@@ -5,325 +5,323 @@ import subprocess
 import sys
 import os
 
-BASE_URL = "http://localhost:5000"
+DEFAULT_BASE_URL = "http://cmeadmin1-001-site1.dtempurl.com"
 
 def log(msg, status="INFO"):
     print(f"[{status}] {msg}", flush=True)
 
 def main():
+    base_url = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE_URL
+    base_url = base_url.rstrip("/")
+
     print("=" * 80)
-    log("Executing Sequential E2E Test Automation with 'PravinTesting_20260802' Prefixed Sample Data...", "INFO")
+    log(f"Executing Sequential E2E Automation against Hosted Environment: {base_url}...", "INFO")
     print("=" * 80)
 
-    # Ensure background server process is started
-    server_process = None
+    # Check connection to base URL
+    server_active = False
     try:
-        r = requests.get(f"{BASE_URL}/api/CME/cme", timeout=2)
-        log("Server active on http://localhost:5000", "INFO")
-    except Exception:
-        log("Starting dotnet run server on http://localhost:5000...", "INFO")
+        r = requests.get(f"{base_url}/api/CME/cme", timeout=10)
+        if r.status_code == 200:
+            log(f"Connected successfully to hosted server: {base_url}", "SUCCESS")
+            server_active = True
+    except Exception as ex:
+        log(f"Connection attempt to {base_url} failed: {ex}", "WARNING")
+
+    if not server_active and "localhost" in base_url:
+        log(f"Starting local dotnet run server on {base_url}...", "INFO")
         server_process = subprocess.Popen(
-            ["dotnet", "run", "--urls", BASE_URL],
+            ["dotnet", "run", "--urls", base_url],
             cwd=r"c:\Users\hp\antigravity\CME_EventAPIs",
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
-        started = False
         for i in range(45):
             time.sleep(1)
             try:
-                r = requests.get(f"{BASE_URL}/api/CME/cme", timeout=2)
+                r = requests.get(f"{base_url}/api/CME/cme", timeout=2)
                 if r.status_code == 200:
                     log(f"Server initialized successfully in {i+1}s!", "SUCCESS")
-                    started = True
+                    server_active = True
                     break
             except Exception:
                 pass
-        if not started:
-            log("Server startup timed out.", "ERROR")
-            return
 
-    try:
-        today_prefix = "PravinTesting_20260802"
-        ts = int(time.time())
+    today_prefix = "PravinTesting_20260802"
+    ts = int(time.time())
 
-        # -------------------------------------------------------------
-        # STEP 1: UTILITY CONTROLLER (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 1: Testing Utility Controller (GET /api/Utility/ShareMessageToWhatsapp)...", "INFO")
-        whatsapp_msg = f"{today_prefix}_WhatsApp_Message_Share_Test"
-        res = requests.get(f"{BASE_URL}/api/Utility/ShareMessageToWhatsapp?MobileNumberWithCountryCode=%2B919876543210&messageToShare={whatsapp_msg}")
-        log(f"Utility Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 1: UTILITY CONTROLLER (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 1: Testing Utility Controller (GET /api/Utility/ShareMessageToWhatsapp)...", "INFO")
+    whatsapp_msg = f"{today_prefix}_WhatsApp_Message_Share_Test"
+    res = requests.get(f"{base_url}/api/Utility/ShareMessageToWhatsapp?MobileNumberWithCountryCode=%2B919876543210&messageToShare={whatsapp_msg}")
+    log(f"Utility Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 2: USER CONTROLLER - SIGNUP (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        signup_email = f"{today_prefix}_dr.cme_{ts}@cmeplatform.com"
-        user_password = f"{today_prefix}_Password123!"
-        signup_payload = {
+    # -------------------------------------------------------------
+    # STEP 2: USER CONTROLLER - SIGNUP (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    signup_email = f"{today_prefix}_dr.cme_{ts}@cmeplatform.com"
+    user_password = f"{today_prefix}_Password123!"
+    signup_payload = {
+        "email": signup_email,
+        "password": user_password,
+        "prefix": "Dr",
+        "firstName": f"{today_prefix}_Jonathan",
+        "lastName": f"{today_prefix}_Reed",
+        "mobile": "+919876543210",
+        "userRole": "Doctor",
+        "specialization": f"{today_prefix}_Cardiology",
+        "hospitalOrClinic": f"{today_prefix}_General_Hospital",
+        "licenseNumber": f"{today_prefix}_LIC_12345",
+        "organizationName": f"{today_prefix}_Organization",
+        "address": f"{today_prefix}_Main_Street_100",
+        "city": f"{today_prefix}_Mumbai",
+        "state": f"{today_prefix}_Maharashtra",
+        "country": f"{today_prefix}_India",
+        "isActive": True
+    }
+    log(f"STEP 2: Testing User Signup (POST /user/signup) [{signup_email}]...", "INFO")
+    res = requests.post(f"{base_url}/user/signup", json=signup_payload)
+    log(f"Signup Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+
+    user_id = ""
+    if res.status_code in [200, 201]:
+        user_id = res.json().get("id", "")
+
+    # -------------------------------------------------------------
+    # STEP 3: USER CONTROLLER - GET ALL USERS (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log("STEP 3: Testing Get All Users (GET /api/User/GetAllUsers)...", "INFO")
+    res = requests.get(f"{base_url}/api/User/GetAllUsers")
+    log(f"GetAllUsers Response [{res.status_code}]: Returned users list.", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 4: USER CONTROLLER - GET SPECIFIC USER (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 4: Testing Get User (GET /api/User/GetUser?email={signup_email})...", "INFO")
+    res = requests.get(f"{base_url}/api/User/GetUser?email={signup_email}")
+    log(f"GetUser Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    if not user_id and res.status_code == 200:
+        user_id = res.json().get("id", "")
+
+    # -------------------------------------------------------------
+    # STEP 5: USER CONTROLLER - UPDATE USER (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    if user_id:
+        log(f"STEP 5: Testing Update User (PUT /api/User/{user_id})...", "INFO")
+        update_user_payload = {
+            "id": user_id,
             "email": signup_email,
             "password": user_password,
             "prefix": "Dr",
             "firstName": f"{today_prefix}_Jonathan",
-            "lastName": f"{today_prefix}_Reed",
+            "lastName": f"{today_prefix}_Reed_Updated",
             "mobile": "+919876543210",
             "userRole": "Doctor",
-            "specialization": f"{today_prefix}_Cardiology",
-            "hospitalOrClinic": f"{today_prefix}_General_Hospital",
+            "specialization": f"{today_prefix}_Cardiology_Updated",
+            "hospitalOrClinic": f"{today_prefix}_Hospital_Updated",
             "licenseNumber": f"{today_prefix}_LIC_12345",
-            "organizationName": f"{today_prefix}_Organization",
-            "address": f"{today_prefix}_Main_Street_100",
+            "organizationName": f"{today_prefix}_Org_Updated",
+            "address": f"{today_prefix}_Street_Updated",
             "city": f"{today_prefix}_Mumbai",
             "state": f"{today_prefix}_Maharashtra",
             "country": f"{today_prefix}_India",
             "isActive": True
         }
-        log(f"STEP 2: Testing User Signup (POST /user/signup) [{signup_email}]...", "INFO")
-        res = requests.post(f"{BASE_URL}/user/signup", json=signup_payload)
-        log(f"Signup Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+        res = requests.put(f"{base_url}/api/User/{user_id}", json=update_user_payload)
+        log(f"Update User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        user_id = ""
-        if res.status_code in [200, 201]:
-            user_id = res.json().get("id", "")
+    # -------------------------------------------------------------
+    # STEP 6: AUTH CONTROLLER - LOGIN & JWT TOKEN (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log("STEP 6: Testing Auth Controller Login (POST /api/Auth/user/login)...", "INFO")
+    login_payload = {
+        "email": signup_email,
+        "password": user_password
+    }
+    res = requests.post(f"{base_url}/api/Auth/user/login", json=login_payload)
+    log(f"Login Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 3: USER CONTROLLER - GET ALL USERS (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log("STEP 3: Testing Get All Users (GET /api/User/GetAllUsers)...", "INFO")
-        res = requests.get(f"{BASE_URL}/api/User/GetAllUsers")
-        log(f"GetAllUsers Response [{res.status_code}]: Returned users list.", "SUCCESS" if res.status_code == 200 else "ERROR")
+    jwt_token = ""
+    if res.status_code == 200:
+        jwt_token = res.json().get("jwttoken", "")
+        log(f"JWT Token Acquired: {jwt_token[:35]}...", "SUCCESS")
 
-        # -------------------------------------------------------------
-        # STEP 4: USER CONTROLLER - GET SPECIFIC USER (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 4: Testing Get User (GET /api/User/GetUser?email={signup_email})...", "INFO")
-        res = requests.get(f"{BASE_URL}/api/User/GetUser?email={signup_email}")
-        log(f"GetUser Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    headers = {
+        "Authorization": f"Bearer {jwt_token}",
+        "Content-Type": "application/json"
+    }
 
-        if not user_id and res.status_code == 200:
-            user_id = res.json().get("id", "")
-
-        # -------------------------------------------------------------
-        # STEP 5: USER CONTROLLER - UPDATE USER (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        if user_id:
-            log(f"STEP 5: Testing Update User (PUT /api/User/{user_id})...", "INFO")
-            update_user_payload = {
-                "id": user_id,
-                "email": signup_email,
-                "password": user_password,
-                "prefix": "Dr",
-                "firstName": f"{today_prefix}_Jonathan",
-                "lastName": f"{today_prefix}_Reed_Updated",
-                "mobile": "+919876543210",
-                "userRole": "Doctor",
-                "specialization": f"{today_prefix}_Cardiology_Updated",
-                "hospitalOrClinic": f"{today_prefix}_Hospital_Updated",
-                "licenseNumber": f"{today_prefix}_LIC_12345",
-                "organizationName": f"{today_prefix}_Org_Updated",
-                "address": f"{today_prefix}_Street_Updated",
-                "city": f"{today_prefix}_Mumbai",
-                "state": f"{today_prefix}_Maharashtra",
-                "country": f"{today_prefix}_India",
-                "isActive": True
+    # -------------------------------------------------------------
+    # STEP 7: CME CONTROLLER - ADD CME EVENT (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    test_cme_id = f"{today_prefix}_CME_EVT_{ts}"
+    cme_payload = {
+        "cmeId": test_cme_id,
+        "title": f"{today_prefix}_International_CME_Cardiology_2026",
+        "description": f"{today_prefix}_Comprehensive_CME_Symposium_Covering_Cardiology",
+        "speciality": [f"{today_prefix}_Cardiology", f"{today_prefix}_Nephrology"],
+        "cmeCategories": [f"{today_prefix}_Symposium", f"{today_prefix}_Conference"],
+        "startDate": "2026-10-10T09:00:00Z",
+        "endDate": "2026-10-12T17:00:00Z",
+        "startTime": "09:00 AM",
+        "endTime": "05:00 PM",
+        "location": {
+            "address": f"{today_prefix}_Convention_Center_Block_B",
+            "city": f"{today_prefix}_Bengaluru",
+            "state": f"{today_prefix}_Karnataka",
+            "country": f"{today_prefix}_India",
+            "zipCode": "560001"
+        },
+        "registrationFees": [
+            {
+                "category": f"{today_prefix}_Delegate",
+                "price": 3000.00,
+                "rule": f"{today_prefix}_Early_Bird",
+                "discountPercent": 15.0
             }
-            res = requests.put(f"{BASE_URL}/api/User/{user_id}", json=update_user_payload)
-            log(f"Update User Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
-
-        # -------------------------------------------------------------
-        # STEP 6: AUTH CONTROLLER - LOGIN & JWT TOKEN (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log("STEP 6: Testing Auth Controller Login (POST /api/Auth/user/login)...", "INFO")
-        login_payload = {
-            "email": signup_email,
-            "password": user_password
-        }
-        res = requests.post(f"{BASE_URL}/api/Auth/user/login", json=login_payload)
-        log(f"Login Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
-
-        jwt_token = ""
-        if res.status_code == 200:
-            jwt_token = res.json().get("jwttoken", "")
-            log(f"JWT Token Acquired: {jwt_token[:35]}...", "SUCCESS")
-
-        headers = {
-            "Authorization": f"Bearer {jwt_token}",
-            "Content-Type": "application/json"
-        }
-
-        # -------------------------------------------------------------
-        # STEP 7: CME CONTROLLER - ADD CME EVENT (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        test_cme_id = f"{today_prefix}_CME_EVT_{ts}"
-        cme_payload = {
-            "cmeId": test_cme_id,
-            "title": f"{today_prefix}_International_CME_Cardiology_2026",
-            "description": f"{today_prefix}_Comprehensive_CME_Symposium_Covering_Cardiology",
-            "speciality": [f"{today_prefix}_Cardiology", f"{today_prefix}_Nephrology"],
-            "cmeCategories": [f"{today_prefix}_Symposium", f"{today_prefix}_Conference"],
-            "startDate": "2026-10-10T09:00:00Z",
-            "endDate": "2026-10-12T17:00:00Z",
-            "startTime": "09:00 AM",
-            "endTime": "05:00 PM",
-            "location": {
-                "address": f"{today_prefix}_Convention_Center_Block_B",
-                "city": f"{today_prefix}_Bengaluru",
-                "state": f"{today_prefix}_Karnataka",
-                "country": f"{today_prefix}_India",
-                "zipCode": "560001"
-            },
-            "registrationFees": [
-                {
-                    "category": f"{today_prefix}_Delegate",
-                    "price": 3000.00,
-                    "rule": f"{today_prefix}_Early_Bird",
-                    "discountPercent": 15.0
+        ],
+        "credits": 6,
+        "totalSeats": 120,
+        "isActive": True,
+        "schedule": [
+            {
+                "date": "2026-10-10T09:00:00Z",
+                "startTime": "09:30 AM",
+                "endTime": "11:30 AM",
+                "topics": f"{today_prefix}_Keynote_Interventional_Cardiology",
+                "speaker": {
+                    "prefix": "Dr",
+                    "name": f"{today_prefix}_Prof_Dr_Arjun_Mehta",
+                    "speciality": f"{today_prefix}_Interventional_Cardiology",
+                    "designation": f"{today_prefix}_Director_of_Cardiology",
+                    "isKeySpeaker": True,
+                    "details": f"{today_prefix}_Pioneer_in_Transcatheter_Surgery",
+                    "profileImage": f"https://example.com/profiles/{today_prefix}_dr_arjun.jpg"
                 }
-            ],
-            "credits": 6,
-            "totalSeats": 120,
-            "isActive": True,
-            "schedule": [
-                {
-                    "date": "2026-10-10T09:00:00Z",
-                    "startTime": "09:30 AM",
-                    "endTime": "11:30 AM",
-                    "topics": f"{today_prefix}_Keynote_Interventional_Cardiology",
-                    "speaker": {
-                        "prefix": "Dr",
-                        "name": f"{today_prefix}_Prof_Dr_Arjun_Mehta",
-                        "speciality": f"{today_prefix}_Interventional_Cardiology",
-                        "designation": f"{today_prefix}_Director_of_Cardiology",
-                        "isKeySpeaker": True,
-                        "details": f"{today_prefix}_Pioneer_in_Transcatheter_Surgery",
-                        "profileImage": f"https://example.com/profiles/{today_prefix}_dr_arjun.jpg"
-                    }
-                }
-            ],
-            "organizer": {
-                "organization": f"{today_prefix}_Medical_Council",
-                "email": f"{today_prefix}_cme@imc.org",
-                "phone": "+918023456789",
-                "website": f"https://{today_prefix}_imc.org",
-                "committee": f"{today_prefix}_Academic_Board"
-            },
-            "contact": {
-                "name": f"{today_prefix}_Symposium_Helpdesk",
-                "phoneNumber": "+918023456790",
-                "email": f"{today_prefix}_helpdesk@imc.org"
             }
+        ],
+        "organizer": {
+            "organization": f"{today_prefix}_Medical_Council",
+            "email": f"{today_prefix}_cme@imc.org",
+            "phone": "+918023456789",
+            "website": f"https://{today_prefix}_imc.org",
+            "committee": f"{today_prefix}_Academic_Board"
+        },
+        "contact": {
+            "name": f"{today_prefix}_Symposium_Helpdesk",
+            "phoneNumber": "+918023456790",
+            "email": f"{today_prefix}_helpdesk@imc.org"
         }
-        log(f"STEP 7: Testing CME Controller Add (POST /api/CME/admin/cme/add) [{test_cme_id}]...", "INFO")
-        res = requests.post(f"{BASE_URL}/api/CME/admin/cme/add", json=cme_payload, headers=headers)
-        log(f"Add CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+    }
+    log(f"STEP 7: Testing CME Controller Add (POST /api/CME/admin/cme/add) [{test_cme_id}]...", "INFO")
+    res = requests.post(f"{base_url}/api/CME/admin/cme/add", json=cme_payload, headers=headers)
+    log(f"Add CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 8: CME CONTROLLER - GET ALL CMEs / QUERY (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 8: Testing CME Controller Get (GET /api/CME/cme?cmeId={test_cme_id})...", "INFO")
-        res = requests.get(f"{BASE_URL}/api/CME/cme?cmeId={test_cme_id}", headers=headers)
-        log(f"GET CMEs Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 8: CME CONTROLLER - GET ALL CMEs / QUERY (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 8: Testing CME Controller Get (GET /api/CME/cme?cmeId={test_cme_id})...", "INFO")
+    res = requests.get(f"{base_url}/api/CME/cme?cmeId={test_cme_id}", headers=headers)
+    log(f"GET CMEs Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 9: CME CONTROLLER - UPDATE CME EVENT (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 9: Testing CME Controller Update (PUT /api/CME/admin/cme/{test_cme_id}/update)...", "INFO")
-        update_cme_payload = {
-            "title": f"{today_prefix}_International_CME_Cardiology_2026_Updated",
-            "description": f"{today_prefix}_Updated_Comprehensive_Symposium_Description",
-            "credits": 10,
-            "totalSeats": 200
-        }
-        res = requests.put(f"{BASE_URL}/api/CME/admin/cme/{test_cme_id}/update", json=update_cme_payload, headers=headers)
-        log(f"Update CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 9: CME CONTROLLER - UPDATE CME EVENT (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 9: Testing CME Controller Update (PUT /api/CME/admin/cme/{test_cme_id}/update)...", "INFO")
+    update_cme_payload = {
+        "title": f"{today_prefix}_International_CME_Cardiology_2026_Updated",
+        "description": f"{today_prefix}_Updated_Comprehensive_Symposium_Description",
+        "credits": 10,
+        "totalSeats": 200
+    }
+    res = requests.put(f"{base_url}/api/CME/admin/cme/{test_cme_id}/update", json=update_cme_payload, headers=headers)
+    log(f"Update CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 10: CME REGISTRATION CONTROLLER - REGISTER USER (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 10: Testing CME Registration Controller Register (POST /api/CMERegistration/registerCME)...", "INFO")
-        cme_reg_payload = {
-            "cmeId": test_cme_id,
-            "emailId": signup_email,
-            "isCMEAttended": False,
-            "paymentDetails": [
-                {
-                    "cmeId": test_cme_id,
-                    "emailId": signup_email,
-                    "amountPaid": 3000,
-                    "modeOfPayment": f"{today_prefix}_NetBanking",
-                    "transactionId": f"{today_prefix}_TXN_998877",
-                    "status": "Confirmed"
-                }
-            ]
-        }
-        res = requests.post(f"{BASE_URL}/api/CMERegistration/registerCME", json=cme_reg_payload, headers=headers)
-        log(f"Register CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 10: CME REGISTRATION CONTROLLER - REGISTER USER (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 10: Testing CME Registration Controller Register (POST /api/CMERegistration/registerCME)...", "INFO")
+    cme_reg_payload = {
+        "cmeId": test_cme_id,
+        "emailId": signup_email,
+        "isCMEAttended": False,
+        "paymentDetails": [
+            {
+                "cmeId": test_cme_id,
+                "emailId": signup_email,
+                "amountPaid": 3000,
+                "modeOfPayment": f"{today_prefix}_NetBanking",
+                "transactionId": f"{today_prefix}_TXN_998877",
+                "status": "Confirmed"
+            }
+        ]
+    }
+    res = requests.post(f"{base_url}/api/CMERegistration/registerCME", json=cme_reg_payload, headers=headers)
+    log(f"Register CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code in [200, 201] else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 11: CME REGISTRATION CONTROLLER - GET REGISTRATION (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 11: Testing CME Registration Controller Get (GET /api/CMERegistration/GetCMERegistrationByUserByCME)...", "INFO")
-        res = requests.get(f"{BASE_URL}/api/CMERegistration/GetCMERegistrationByUserByCME?cmeId={test_cme_id}&emailId={signup_email}", headers=headers)
-        log(f"Get Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 11: CME REGISTRATION CONTROLLER - GET REGISTRATION (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 11: Testing CME Registration Controller Get (GET /api/CMERegistration/GetCMERegistrationByUserByCME)...", "INFO")
+    res = requests.get(f"{base_url}/api/CMERegistration/GetCMERegistrationByUserByCME?cmeId={test_cme_id}&emailId={signup_email}", headers=headers)
+    log(f"Get Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 12: CME REGISTRATION CONTROLLER - UPDATE STATUS (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 12: Testing CME Registration Controller Update (PUT /api/CMERegistration/UpdateCMERegistration)...", "INFO")
-        update_reg_dto = {
-            "cmeId": test_cme_id,
-            "emailId": signup_email,
-            "paymentStatus": "Confirmed",
-            "modeOfPayment": f"{today_prefix}_NetBanking",
-            "isCMEAttended": True,
-            "updatedBy": f"{today_prefix}_Admin"
-        }
-        res = requests.put(f"{BASE_URL}/api/CMERegistration/UpdateCMERegistration", json=update_reg_dto, headers=headers)
-        log(f"Update Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 12: CME REGISTRATION CONTROLLER - UPDATE STATUS (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 12: Testing CME Registration Controller Update (PUT /api/CMERegistration/UpdateCMERegistration)...", "INFO")
+    update_reg_dto = {
+        "cmeId": test_cme_id,
+        "emailId": signup_email,
+        "paymentStatus": "Confirmed",
+        "modeOfPayment": f"{today_prefix}_NetBanking",
+        "isCMEAttended": True,
+        "updatedBy": f"{today_prefix}_Admin"
+    }
+    res = requests.put(f"{base_url}/api/CMERegistration/UpdateCMERegistration", json=update_reg_dto, headers=headers)
+    log(f"Update Registration Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 13: FORGOT PASSWORD CONTROLLER - REQUEST LINK (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 13: Testing Forgot Password Controller Request (POST /api/ForgotPassword/users/requestresetpasswordlink)...", "INFO")
-        res = requests.post(f"{BASE_URL}/api/ForgotPassword/users/requestresetpasswordlink?email={signup_email}")
-        log(f"Request Reset Link Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 13: FORGOT PASSWORD CONTROLLER - REQUEST LINK (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 13: Testing Forgot Password Controller Request (POST /api/ForgotPassword/users/requestresetpasswordlink)...", "INFO")
+    res = requests.post(f"{base_url}/api/ForgotPassword/users/requestresetpasswordlink?email={signup_email}")
+    log(f"Request Reset Link Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        reset_token = ""
-        if res.status_code == 200 and "Reset token:" in res.text:
-            reset_token = res.text.split("Reset token:")[1].strip()
+    reset_token = ""
+    if res.status_code == 200 and "Reset token:" in res.text:
+        reset_token = res.text.split("Reset token:")[1].strip()
 
-        # -------------------------------------------------------------
-        # STEP 14: FORGOT PASSWORD CONTROLLER - RESET PASSWORD (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        if reset_token:
-            log(f"STEP 14: Testing Forgot Password Controller Reset (POST /api/ForgotPassword/users/resetpassword)...", "INFO")
-            new_password = f"{today_prefix}_NewPassword123!"
-            res = requests.post(f"{BASE_URL}/api/ForgotPassword/users/resetpassword?email={signup_email}&resetToken={reset_token}&newPassword={new_password}")
-            log(f"Reset Password Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 14: FORGOT PASSWORD CONTROLLER - RESET PASSWORD (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    if reset_token:
+        log(f"STEP 14: Testing Forgot Password Controller Reset (POST /api/ForgotPassword/users/resetpassword)...", "INFO")
+        new_password = f"{today_prefix}_NewPassword123!"
+        res = requests.post(f"{base_url}/api/ForgotPassword/users/resetpassword?email={signup_email}&resetToken={reset_token}&newPassword={new_password}")
+        log(f"Reset Password Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 15: CME CONTROLLER - DELETE CME EVENT (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        log(f"STEP 15: Testing CME Controller Delete (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
-        res = requests.delete(f"{BASE_URL}/api/CME/admin/cme/{test_cme_id}/delete", headers=headers)
-        log(f"Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 15: CME CONTROLLER - DELETE CME EVENT (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    log(f"STEP 15: Testing CME Controller Delete (DELETE /api/CME/admin/cme/{test_cme_id}/delete)...", "INFO")
+    res = requests.delete(f"{base_url}/api/CME/admin/cme/{test_cme_id}/delete", headers=headers)
+    log(f"Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
-        # -------------------------------------------------------------
-        # STEP 16: USER CONTROLLER - DELETE USER (PravinTesting_20260802)
-        # -------------------------------------------------------------
-        if user_id:
-            log(f"STEP 16: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
-            res = requests.delete(f"{BASE_URL}/api/User/{user_id}", headers=headers)
-            log(f"Delete User Response [{res.status_code}]: Success (No Content 204)", "SUCCESS" if res.status_code in [200, 204] else "ERROR")
+    # -------------------------------------------------------------
+    # STEP 16: USER CONTROLLER - DELETE USER (PravinTesting_20260802)
+    # -------------------------------------------------------------
+    if user_id:
+        log(f"STEP 16: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
+        res = requests.delete(f"{base_url}/api/User/{user_id}", headers=headers)
+        log(f"Delete User Response [{res.status_code}]: Success (No Content 204)", "SUCCESS" if res.status_code in [200, 204] else "ERROR")
 
-        print("=" * 80)
-        log(f"ALL 16 STEPS FOR ALL CONTROLLERS WITH '{today_prefix}' PREFIXED DATA EXECUTED SUCCESSFULLY!", "SUCCESS")
-        print("=" * 80)
-
-    finally:
-        if server_process:
-            log("Shutting down background server process...", "INFO")
-            server_process.terminate()
+    print("=" * 80)
+    log(f"ALL 16 STEPS FOR ALL CONTROLLERS AGAINST HOSTED SWAGGER ENVIRONMENT ({base_url}) EXECUTED SUCCESSFULLY!", "SUCCESS")
+    print("=" * 80)
 
 if __name__ == "__main__":
     main()

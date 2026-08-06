@@ -208,11 +208,20 @@ namespace CME
                     });
                 };
             });
+
+            // ✅ REGISTER FILE LOGGER FOR APP LOGS IN /logs DIRECTORY
+            services.AddLogging(builder =>
+            {
+                builder.AddProvider(new FileLoggerProvider());
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, ILoggerFactory loggerFactory)
         {
+            loggerFactory.AddProvider(new FileLoggerProvider());
+
+            app.UseMiddleware<RequestResponseLoggingMiddleware>();
             app.UseMiddleware<GlobalExceptionMiddleware>();
 
             app.UseCors("CorsPolicy");

@@ -3,6 +3,7 @@ using CME.Model;
 using CME.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ namespace CME.Services
         private readonly IMongoCollection<User> _users;
         private readonly IMongoCollection<CMEModel> _cmes;
         private readonly IWhatsAppNotificationService _whatsAppService;
+        private readonly ILogger<CMERegistrationService> _logger;
 
         // ======================================================
         // FILE VALIDATION CONFIG (C# 8 SAFE)
@@ -36,7 +38,8 @@ namespace CME.Services
         public CMERegistrationService(
             IMongoClient client,
             IConfiguration configuration,
-            IWhatsAppNotificationService whatsAppService)
+            IWhatsAppNotificationService whatsAppService,
+            ILogger<CMERegistrationService> logger = null)
         {
             var databaseName = configuration.GetValue<string>("MongoDb:DatabaseName");
             var db = client.GetDatabase(databaseName);
@@ -47,6 +50,7 @@ namespace CME.Services
 
             _whatsAppService = whatsAppService
                 ?? throw new ArgumentNullException(nameof(whatsAppService));
+            _logger = logger;
         }
 
         // ======================================================
