@@ -41,6 +41,13 @@ namespace CME.Services
             if (cmeEvent == null)
                 throw new ArgumentNullException(nameof(cmeEvent));
 
+            // 📅 CME Date Range Validation
+            if (!ValidationUtils.IsValidCmeDateRange(cmeEvent.StartDate, cmeEvent.EndDate, out string dateError))
+            {
+                _logger?.LogWarning($"[CME SERVICE] AddCME failed: Invalid date range. {dateError}");
+                throw new ArgumentException(dateError);
+            }
+
             if (string.IsNullOrWhiteSpace(cmeEvent.CMEId))
                 cmeEvent.CMEId = $"CME_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
 

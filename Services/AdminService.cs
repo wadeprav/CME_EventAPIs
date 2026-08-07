@@ -105,6 +105,20 @@ namespace CME.Services
                 throw new InvalidOperationException("Email already in use.");
             }
 
+            // 🔒 Password Policy Validation
+            if (!ValidationUtils.IsValidPassword(dto.Password, out string pwdError))
+            {
+                _logger?.LogWarning($"[ADMIN SERVICE] CreateUser failed: Password validation error. {pwdError}");
+                throw new ArgumentException(pwdError);
+            }
+
+            // 📱 E.164 Phone Format Validation
+            if (!ValidationUtils.IsValidE164Phone(dto.Mobile))
+            {
+                _logger?.LogWarning($"[ADMIN SERVICE] CreateUser failed: Invalid E.164 mobile '{dto.Mobile}'.");
+                throw new ArgumentException("Mobile number must be in E.164 format (e.g. +919876543210).");
+            }
+
             var user = new User
             {
                 Email = email,
@@ -252,6 +266,14 @@ namespace CME.Services
         public async Task<CMEModel> CreateCMEAsync(CMEModel cmeEvent, string adminEmail)
         {
             if (cmeEvent == null) throw new ArgumentNullException(nameof(cmeEvent));
+
+            // 📅 Date Range Validation
+            if (!ValidationUtils.IsValidCmeDateRange(cmeEvent.StartDate, cmeEvent.EndDate, out string dateError))
+            {
+                _logger?.LogWarning($"[ADMIN SERVICE] CreateCME failed: {dateError}");
+                throw new ArgumentException(dateError);
+            }
+
             if (string.IsNullOrWhiteSpace(cmeEvent.CMEId))
                 cmeEvent.CMEId = $"CME_ADMIN_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
 

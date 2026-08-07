@@ -291,17 +291,8 @@ namespace CME.Services
         // ======================================================
         private void ValidateFile(IFormFile file)
         {
-            if (file == null || file.Length == 0)
-                throw new Exception("Invalid file.");
-
-            if (file.Length > MaxFileSizeBytes)
-                throw new Exception("File exceeds maximum allowed size (5 MB).");
-
-            var extension = Path.GetExtension(file.FileName);
-
-            if (string.IsNullOrWhiteSpace(extension) ||
-                !AllowedExtensions.Contains(extension))
-                throw new Exception("Invalid file type.");
+            if (!ValidationUtils.IsValidCertificateFile(file, out string fileError))
+                throw new ArgumentException(fileError);
         }
         // ======================================================
         // WHATSAPP

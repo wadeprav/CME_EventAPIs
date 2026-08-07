@@ -118,6 +118,20 @@ namespace CME.Services
             user.Email = user.Email.ToLower().Trim();
             _logger?.LogInformation($"[USER SERVICE] Executing User Create/Signup for Email: '{user.Email}'.");
 
+            // 🔒 Password Policy Validation
+            if (!ValidationUtils.IsValidPassword(user.Password, out string pwdError))
+            {
+                _logger?.LogWarning($"[USER SERVICE] Create failed: Invalid password format for '{user.Email}'. Error: {pwdError}");
+                throw new ArgumentException(pwdError);
+            }
+
+            // 📱 Mobile Phone E.164 Format Validation
+            if (!ValidationUtils.IsValidE164Phone(user.Mobile))
+            {
+                _logger?.LogWarning($"[USER SERVICE] Create failed: Invalid E.164 mobile phone '{user.Mobile}'.");
+                throw new ArgumentException("Mobile number must be in E.164 format (e.g. +919876543210).");
+            }
+
             // 🔒 Duplicate Email Check
             var emailExists = await _users
                 .Find(u => u.Email == user.Email)

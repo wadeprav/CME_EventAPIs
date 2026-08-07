@@ -67,16 +67,29 @@ namespace CME.Controllers
                 return BadRequest("User signup payload is required.");
             }
 
-            await _userRepository.Create(user);
-
-            _logger?.LogInformation($"[USER CONTROLLER] User signup successful. User ID: '{user.Id}', Email: '{user.Email}'.");
-
-            return Ok(new
+            try
             {
-                status = 201,
-                message = "Registration Successful!\nYour account is pending administrator approval. Please wait for activation.",
-                Id = user.Id
-            });
+                await _userRepository.Create(user);
+
+                _logger?.LogInformation($"[USER CONTROLLER] User signup successful. User ID: '{user.Id}', Email: '{user.Email}'.");
+
+                return Ok(new
+                {
+                    status = 201,
+                    message = "Registration Successful!\nYour account is pending administrator approval. Please wait for activation.",
+                    Id = user.Id
+                });
+            }
+            catch (ArgumentException argEx)
+            {
+                _logger?.LogWarning($"[USER CONTROLLER] Signup validation failed: {argEx.Message}");
+                return BadRequest(new { message = argEx.Message });
+            }
+            catch (InvalidOperationException dupEx)
+            {
+                _logger?.LogWarning($"[USER CONTROLLER] Signup failed: {dupEx.Message}");
+                return BadRequest(new { message = dupEx.Message });
+            }
         }
 
         [HttpPut("{id:length(24)}")]
