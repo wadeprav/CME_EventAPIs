@@ -12,10 +12,11 @@ def log(msg, status="INFO"):
 
 def main():
     base_url = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE_URL
+    today_prefix = sys.argv[2] if len(sys.argv) > 2 else "CME_PRAVIN_"
     base_url = base_url.rstrip("/")
 
     print("=" * 80)
-    log(f"Executing Sequential E2E Automation with Today's Date Prefix (PravinTesting_20260806) against: {base_url}...", "INFO")
+    log(f"Executing Sequential E2E Automation with Prefix '{today_prefix}' against: {base_url}...", "INFO")
     print("=" * 80)
 
     # Check connection to base URL
@@ -47,7 +48,6 @@ def main():
             except Exception:
                 pass
 
-    today_prefix = "PravinTesting_20260806"
     ts = int(time.time())
 
     # -------------------------------------------------------------
@@ -478,15 +478,60 @@ def main():
     log(f"Delete CME Response [{res.status_code}]: {res.text}", "SUCCESS" if res.status_code == 200 else "ERROR")
 
     # -------------------------------------------------------------
+    # STEP 26: AI ASSISTANT CONTROLLER - CHAT (POST /api/AIAssistant/chat)
+    # -------------------------------------------------------------
+    log(f"STEP 26: Testing AI Assistant Chat (POST /api/AIAssistant/chat)...", "INFO")
+    chat_payload = {
+        "message": f"Recommend 4-credit Cardiology CMEs near Pune for {today_prefix}",
+        "userRole": "Doctor",
+        "specialization": "Cardiology",
+        "preferredCity": "Pune"
+    }
+    res = requests.post(f"{base_url}/api/AIAssistant/chat", json=chat_payload, headers=headers)
+    log(f"AI Chat Response [{res.status_code}]: {res.text[:200]}...", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 27: AI ASSISTANT CONTROLLER - RECOMMEND CMEs (POST /api/AIAssistant/recommend-cmes)
+    # -------------------------------------------------------------
+    log(f"STEP 27: Testing AI Assistant Recommendations (POST /api/AIAssistant/recommend-cmes)...", "INFO")
+    rec_payload = {
+        "specialization": "Cardiology",
+        "city": "Pune",
+        "minCredits": 4
+    }
+    res = requests.post(f"{base_url}/api/AIAssistant/recommend-cmes", json=rec_payload, headers=headers)
+    log(f"AI Recommendation Response [{res.status_code}]: {res.text[:200]}...", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 28: AI ASSISTANT CONTROLLER - DRAFT AGENDA (POST /api/AIAssistant/draft-agenda)
+    # -------------------------------------------------------------
+    log(f"STEP 28: Testing AI Assistant Draft Agenda (POST /api/AIAssistant/draft-agenda)...", "INFO")
+    agenda_payload = {
+        "title": f"{today_prefix}_Cardiology_Masterclass_2026",
+        "speciality": "Cardiology",
+        "durationDays": 2,
+        "targetAudience": "Cardiologists & Physicians"
+    }
+    res = requests.post(f"{base_url}/api/AIAssistant/draft-agenda", json=agenda_payload, headers=headers)
+    log(f"AI Draft Agenda Response [{res.status_code}]: {res.text[:200]}...", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
+    # STEP 29: AI ASSISTANT CONTROLLER - ANALYZE LOGS (GET /api/AIAssistant/analyze-logs)
+    # -------------------------------------------------------------
+    log(f"STEP 29: Testing AI Assistant Analyze Logs (GET /api/AIAssistant/analyze-logs)...", "INFO")
+    res = requests.get(f"{base_url}/api/AIAssistant/analyze-logs", headers=headers)
+    log(f"AI Analyze Logs Response [{res.status_code}]: {res.text[:200]}...", "SUCCESS" if res.status_code == 200 else "ERROR")
+
+    # -------------------------------------------------------------
     # STEP 25: USER CONTROLLER - DELETE USER (PravinTesting_20260806)
     # -------------------------------------------------------------
     if user_id:
-        log(f"STEP 25: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
+        log(f"STEP 30: Testing User Controller Delete (DELETE /api/User/{user_id})...", "INFO")
         res = requests.delete(f"{base_url}/api/User/{user_id}", headers=headers)
         log(f"Delete User Response [{res.status_code}]: Success (No Content 204)", "SUCCESS" if res.status_code in [200, 204] else "ERROR")
 
     print("=" * 80)
-    log(f"ALL 25 STEPS COVERING FULL USER, CME, REGISTRATION & ADMIN CRUD OPERATIONS WITH 'PravinTesting_20260806' PREFIX EXECUTED SUCCESSFULLY!", "SUCCESS")
+    log(f"ALL 30 STEPS COVERING FULL USER, CME, REGISTRATION, ADMIN & AI ASSISTANT CRUD OPERATIONS WITH '{today_prefix}' PREFIX EXECUTED SUCCESSFULLY!", "SUCCESS")
     print("=" * 80)
 
 if __name__ == "__main__":

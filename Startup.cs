@@ -153,6 +153,9 @@ namespace CME
             // Register Admin Service
             services.AddScoped<IAdminService, AdminService>();
 
+            // Register AI Assistant Service
+            services.AddScoped<IAIAssistantService, AIAssistantService>();
+
             // Register Forgot Password Service
             services.AddScoped<ForgotPasswordService>();
 
