@@ -80,12 +80,13 @@ namespace CME.Controllers
 
             if (result == null || result.Count == 0)
             {
-                _logger?.LogWarning($"[CME REGISTRATION CONTROLLER] GetByUser returned no records for Email: '{emailId}', CMEId: '{cmeId}'.");
-                return NotFound(new
+                _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] GetByUser returned no records for Email: '{emailId}', CMEId: '{cmeId}'.");
+                return Ok(new
                 {
-                    status = 404,
-                    message = $"No CME registrations found. " +
-                              $"CMEId: '{cmeId}', EmailId: '{emailId}'."
+                    status = 200,
+                    message = $"No registration found. CMEId: '{cmeId ?? "N/A"}', EmailId: '{emailId ?? "N/A"}'.",
+                    count = 0,
+                    data = new List<CMERegistrationByUser>()
                 });
             }
 

@@ -64,6 +64,22 @@ namespace CME.Tests.Controllers
         }
 
         [Fact]
+        public async Task GetByUser_NoRecords_ReturnsOkWithMessage()
+        {
+            // Arrange
+            _serviceMock
+                .Setup(s => s.GetCMERegistrationByUserByCME(It.IsAny<string>(), It.IsAny<string>()))
+                .ReturnsAsync(new List<CMERegistrationByUser>());
+
+            // Act
+            var result = await _controller.GetByUser("nonexistent@example.com", "NO_CME_001");
+
+            // Assert
+            var okResult = Assert.IsType<OkObjectResult>(result);
+            Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
         public async Task UpdateStatus_ValidDto_ReturnsOk()
         {
             // Arrange
