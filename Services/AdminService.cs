@@ -425,14 +425,36 @@ namespace CME.Services
             reg.UpdatedBy = string.IsNullOrWhiteSpace(dto.AdminEmail) ? "Admin" : dto.AdminEmail;
             reg.UpdatedOn = DateTime.UtcNow;
 
-            if (!string.IsNullOrWhiteSpace(dto.PaymentStatus) && reg.PaymentDetails != null && reg.PaymentDetails.Any())
+            if (!string.IsNullOrWhiteSpace(dto.PaymentStatus))
             {
-                if (Enum.TryParse<PaymentStatus>(dto.PaymentStatus, true, out var parsedStatus))
+                reg.PaymentDetails = reg.PaymentDetails ?? new List<CMERegistrationPaymentDetails>();
+
+                PaymentStatus parsedStatus = PaymentStatus.Confirmed;
+                if (Enum.TryParse<PaymentStatus>(dto.PaymentStatus, true, out var status))
                 {
-                    reg.PaymentDetails.First().Status = parsedStatus;
+                    parsedStatus = status;
                 }
-                if (!string.IsNullOrWhiteSpace(dto.ModeOfPayment)) reg.PaymentDetails.First().ModeOfPayment = dto.ModeOfPayment;
-                if (!string.IsNullOrWhiteSpace(dto.TransactionId)) reg.PaymentDetails.First().TransactionId = dto.TransactionId;
+
+                if (!reg.PaymentDetails.Any())
+                {
+                    reg.PaymentDetails.Add(new CMERegistrationPaymentDetails
+                    {
+                        Status = parsedStatus,
+                        ModeOfPayment = string.IsNullOrWhiteSpace(dto.ModeOfPayment) ? "UPI" : dto.ModeOfPayment,
+                        TransactionId = string.IsNullOrWhiteSpace(dto.TransactionId) ? $"TXN_ADMIN_{DateTime.UtcNow:yyyyMMddHHmmss}" : dto.TransactionId,
+                        Amount = 0,
+                        Date = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    foreach (var p in reg.PaymentDetails)
+                    {
+                        p.Status = parsedStatus;
+                        if (!string.IsNullOrWhiteSpace(dto.ModeOfPayment)) p.ModeOfPayment = dto.ModeOfPayment;
+                        if (!string.IsNullOrWhiteSpace(dto.TransactionId)) p.TransactionId = dto.TransactionId;
+                    }
+                }
             }
 
             var result = await _registrations.ReplaceOneAsync(filter, reg);
