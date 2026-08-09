@@ -67,13 +67,16 @@ namespace CME.Services
                 string.IsNullOrWhiteSpace(registration.EmailId))
                 throw new ArgumentException("CMEId or EmailId missing.");
 
-            registration.EmailId = registration.EmailId.ToLower();
+            var normalizedEmail = registration.EmailId.Trim().ToLower();
+            registration.EmailId = normalizedEmail;
             registration.IsCMEAttended = false;
 
-            var exists = await _registrations.Find(x =>
-                x.CMEId == registration.CMEId &&
-                x.EmailId == registration.EmailId
-            ).AnyAsync();
+            var checkFilter = Builders<CMERegistrationByUser>.Filter.And(
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, registration.CMEId.Trim()),
+                Builders<CMERegistrationByUser>.Filter.Regex(x => x.EmailId, new BsonRegularExpression($"^{Regex.Escape(normalizedEmail)}$", "i"))
+            );
+
+            var exists = await _registrations.Find(checkFilter).AnyAsync();
 
             if (exists)
                 throw new InvalidOperationException("User is already registered for this CME.");
@@ -159,80 +162,86 @@ namespace CME.Services
                 Builders<CMERegistrationByUser>.Filter.Regex(x => x.EmailId, new BsonRegularExpression($"^{Regex.Escape(normalizedEmail)}$", "i"))
             );
 
-            var registration = await _registrations.Find(filter).FirstOrDefaultAsync();
+            var registrations = await _registrations.Find(filter).ToListAsync();
 
-            if (registration == null)
+            if (registrations == null || !registrations.Any())
                 throw new Exception($"Registration not found for CMEId: '{cmeId}', EmailId: '{normalizedEmail}'.");
 
-            if (dto.IsCMEAttended.HasValue)
-            {
-                registration.IsCMEAttended = dto.IsCMEAttended.Value;
-            }
+            CMERegistrationByUser lastUpdatedRegistration = null;
 
-            registration.UpdatedOn = DateTime.UtcNow;
-            registration.UpdatedBy = string.IsNullOrWhiteSpace(dto.UpdatedBy) ? "Admin" : dto.UpdatedBy;
-
-            // Determine effective payment status from either dto.PaymentStatus OR dto.Status (string)
-            PaymentStatus? effectivePaymentStatus = dto.PaymentStatus;
-            if (!effectivePaymentStatus.HasValue && !string.IsNullOrWhiteSpace(dto.Status))
+            foreach (var registration in registrations)
             {
-                if (Enum.TryParse<PaymentStatus>(dto.Status.Trim(), true, out var parsedStatus))
+                if (dto.IsCMEAttended.HasValue)
                 {
-                    effectivePaymentStatus = parsedStatus;
+                    registration.IsCMEAttended = dto.IsCMEAttended.Value;
                 }
-            }
 
-            if (effectivePaymentStatus.HasValue || !string.IsNullOrWhiteSpace(dto.ModeOfPayment) || !string.IsNullOrWhiteSpace(dto.TransactionId))
-            {
-                registration.PaymentDetails = registration.PaymentDetails ?? new List<CMERegistrationPaymentDetails>();
-                var statusToSet = effectivePaymentStatus ?? PaymentStatus.Confirmed;
+                registration.UpdatedOn = DateTime.UtcNow;
+                registration.UpdatedBy = string.IsNullOrWhiteSpace(dto.UpdatedBy) ? "Admin" : dto.UpdatedBy;
 
-                if (!registration.PaymentDetails.Any())
+                // Determine effective payment status from either dto.PaymentStatus OR dto.Status (string)
+                PaymentStatus? effectivePaymentStatus = dto.PaymentStatus;
+                if (!effectivePaymentStatus.HasValue && !string.IsNullOrWhiteSpace(dto.Status))
                 {
-                    registration.PaymentDetails.Add(new CMERegistrationPaymentDetails
+                    if (Enum.TryParse<PaymentStatus>(dto.Status.Trim(), true, out var parsedStatus))
                     {
-                        Status = statusToSet,
-                        ModeOfPayment = string.IsNullOrWhiteSpace(dto.ModeOfPayment) ? "NetBanking" : dto.ModeOfPayment,
-                        TransactionId = string.IsNullOrWhiteSpace(dto.TransactionId) ? $"TXN_UPD_{DateTime.UtcNow:yyyyMMddHHmmss}" : dto.TransactionId,
-                        Amount = 0,
-                        Date = DateTime.UtcNow
-                    });
+                        effectivePaymentStatus = parsedStatus;
+                    }
                 }
-                else
+
+                if (effectivePaymentStatus.HasValue || !string.IsNullOrWhiteSpace(dto.ModeOfPayment) || !string.IsNullOrWhiteSpace(dto.TransactionId))
                 {
-                    foreach (var payment in registration.PaymentDetails)
+                    registration.PaymentDetails = registration.PaymentDetails ?? new List<CMERegistrationPaymentDetails>();
+                    var statusToSet = effectivePaymentStatus ?? PaymentStatus.Confirmed;
+
+                    if (!registration.PaymentDetails.Any())
                     {
-                        if (effectivePaymentStatus.HasValue)
+                        registration.PaymentDetails.Add(new CMERegistrationPaymentDetails
                         {
-                            payment.Status = effectivePaymentStatus.Value;
-                        }
-                        if (!string.IsNullOrWhiteSpace(dto.ModeOfPayment))
+                            Status = statusToSet,
+                            ModeOfPayment = string.IsNullOrWhiteSpace(dto.ModeOfPayment) ? "NetBanking" : dto.ModeOfPayment,
+                            TransactionId = string.IsNullOrWhiteSpace(dto.TransactionId) ? $"TXN_UPD_{DateTime.UtcNow:yyyyMMddHHmmss}" : dto.TransactionId,
+                            Amount = 0,
+                            Date = DateTime.UtcNow
+                        });
+                    }
+                    else
+                    {
+                        foreach (var payment in registration.PaymentDetails)
                         {
-                            payment.ModeOfPayment = dto.ModeOfPayment;
-                        }
-                        if (!string.IsNullOrWhiteSpace(dto.TransactionId))
-                        {
-                            payment.TransactionId = dto.TransactionId;
+                            if (effectivePaymentStatus.HasValue)
+                            {
+                                payment.Status = effectivePaymentStatus.Value;
+                            }
+                            if (!string.IsNullOrWhiteSpace(dto.ModeOfPayment))
+                            {
+                                payment.ModeOfPayment = dto.ModeOfPayment;
+                            }
+                            if (!string.IsNullOrWhiteSpace(dto.TransactionId))
+                            {
+                                payment.TransactionId = dto.TransactionId;
+                            }
                         }
                     }
                 }
+
+                var replaceFilter = Builders<CMERegistrationByUser>.Filter.Eq(x => x.Id, registration.Id);
+                await _registrations.ReplaceOneAsync(replaceFilter, registration);
+                lastUpdatedRegistration = registration;
             }
 
-            var replaceFilter = Builders<CMERegistrationByUser>.Filter.Eq(x => x.Id, registration.Id);
-            var replaceResult = await _registrations.ReplaceOneAsync(replaceFilter, registration);
-
-            if (replaceResult.MatchedCount == 0)
-                throw new Exception("Failed to update registration record in database.");
-
-            SendRegistrationUpdateEmail(registration, dto);
-
-            var cme = await _cmes.Find(x => x.CMEId == cmeId).FirstOrDefaultAsync();
-            if (cme != null)
+            if (lastUpdatedRegistration != null)
             {
-                await SendCMERegistrationWhatsApp(registration, cme, "Updated");
+                SendRegistrationUpdateEmail(lastUpdatedRegistration, dto);
+
+                var cme = await _cmes.Find(x => x.CMEId == cmeId).FirstOrDefaultAsync();
+                if (cme != null)
+                {
+                    await SendCMERegistrationWhatsApp(lastUpdatedRegistration, cme, "Updated");
+                }
             }
 
-            return registration;
+            return lastUpdatedRegistration;
         }
 
         // ======================================================
