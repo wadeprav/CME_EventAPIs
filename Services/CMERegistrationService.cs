@@ -143,7 +143,7 @@ namespace CME.Services
         // ======================================================
         // UPDATE PAYMENT + ATTENDANCE
         // ======================================================
-        public async Task<bool> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
+        public async Task<CMERegistrationByUser> UpdateStatusAndAttendance(UpdateCMEStatusDto dto)
         {
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
@@ -218,7 +218,7 @@ namespace CME.Services
                 await SendCMERegistrationWhatsApp(registration, cme, "Updated");
             }
 
-            return true;
+            return registration;
         }
 
         // ======================================================

@@ -123,9 +123,9 @@ namespace CME.Controllers
                 });
             }
 
-            await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
+            var updatedRecord = await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
 
-            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Registration updated successfully. CMEId: '{dto.CMEId}', Email: '{dto.EmailId}'.");
+            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Registration updated successfully in database. CMEId: '{dto.CMEId}', Email: '{dto.EmailId}'.");
 
             return Ok(new
             {
@@ -133,15 +133,7 @@ namespace CME.Controllers
                 message = $"CME registration updated successfully. " +
                           $"CMEId: '{dto.CMEId}', " +
                           $"EmailId: '{dto.EmailId}'.",
-                data = new
-                {
-                    cmeId = dto.CMEId,
-                    emailId = dto.EmailId,
-                    paymentStatus = dto.PaymentStatus,
-                    modeOfPayment = dto.ModeOfPayment,
-                    isCMEAttended = dto.IsCMEAttended,
-                    updatedOn = DateTime.UtcNow
-                }
+                data = updatedRecord
             });
         }
 

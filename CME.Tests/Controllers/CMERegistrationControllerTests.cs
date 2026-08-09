@@ -75,9 +75,16 @@ namespace CME.Tests.Controllers
                 IsCMEAttended = true
             };
 
+            var updatedReg = new CMERegistrationByUser
+            {
+                CMEId = "PravinTesting_20260802_CME_001",
+                EmailId = "PravinTesting_20260802_doctor@example.com",
+                IsCMEAttended = true
+            };
+
             _serviceMock
                 .Setup(s => s.UpdateStatusAndAttendance(It.IsAny<UpdateCMEStatusDto>()))
-                .ReturnsAsync(true);
+                .ReturnsAsync(updatedReg);
 
             // Act
             var result = await _controller.UpdateStatus(dto);
