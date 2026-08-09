@@ -1,4 +1,4 @@
-﻿using MongoDB.Bson;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
@@ -135,15 +135,11 @@ namespace CME.Model
         [Required, EmailAddress]
         public string EmailId { get; set; }
 
-        //[Required]
-        public PaymentStatus PaymentStatus { get; set; }
+        public PaymentStatus? PaymentStatus { get; set; }
 
-        [Required]
         public string ModeOfPayment { get; set; }
 
-        //public decimal Amount { get; set; }
-
-        public bool IsCMEAttended { get; set; }
+        public bool? IsCMEAttended { get; set; }
 
         public string UpdatedBy { get; set; }   // admin / system / email
         public string UpdatedOn { get; set; }   // admin / system / email

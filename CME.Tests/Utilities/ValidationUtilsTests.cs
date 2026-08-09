@@ -56,7 +56,21 @@ namespace CME.Tests.Utilities
 
             // Assert
             Assert.False(result);
-            Assert.Contains("earlier than EndDate", error);
+            Assert.Contains("cannot be later than EndDate", error);
+        }
+
+        [Fact]
+        public void IsValidCmeDateRange_SameStartDateAndEndDate_ReturnsTrue()
+        {
+            // Arrange
+            var sameDate = DateTime.UtcNow.Date.AddDays(5);
+
+            // Act
+            bool result = ValidationUtils.IsValidCmeDateRange(sameDate, sameDate, out string error);
+
+            // Assert
+            Assert.True(result);
+            Assert.True(string.IsNullOrEmpty(error));
         }
 
         [Fact]

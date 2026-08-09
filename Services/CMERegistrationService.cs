@@ -4,11 +4,13 @@ using CME.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace CME.Services
@@ -146,37 +148,75 @@ namespace CME.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            dto.EmailId = dto.EmailId.ToLower();
-            dto.UpdatedBy = dto.UpdatedBy ?? "Admin";
+            if (string.IsNullOrWhiteSpace(dto.CMEId) || string.IsNullOrWhiteSpace(dto.EmailId))
+                throw new ArgumentException("CMEId and EmailId are required.");
+
+            var normalizedEmail = dto.EmailId.Trim().ToLower();
+            var cmeId = dto.CMEId.Trim();
 
             var filter = Builders<CMERegistrationByUser>.Filter.And(
-                Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, dto.CMEId),
-                Builders<CMERegistrationByUser>.Filter.Eq(x => x.EmailId, dto.EmailId),
-                Builders<CMERegistrationByUser>.Filter.ElemMatch(x => x.PaymentDetails, p => true)
+                Builders<CMERegistrationByUser>.Filter.Eq(x => x.CMEId, cmeId),
+                Builders<CMERegistrationByUser>.Filter.Regex(x => x.EmailId, new BsonRegularExpression($"^{Regex.Escape(normalizedEmail)}$", "i"))
             );
 
-            var update = Builders<CMERegistrationByUser>.Update
-                .Set("paymentDetails.$.status", dto.PaymentStatus)
-                .Set(x => x.IsCMEAttended, dto.IsCMEAttended)
-                .Set(x => x.UpdatedOn, DateTime.UtcNow)
-                .Set(x => x.UpdatedBy, dto.UpdatedBy);
+            var registration = await _registrations.Find(filter).FirstOrDefaultAsync();
 
-            var result = await _registrations.UpdateOneAsync(filter, update);
+            if (registration == null)
+                throw new Exception($"Registration not found for CMEId: '{cmeId}', EmailId: '{normalizedEmail}'.");
 
-            if (result.MatchedCount == 0)
-                throw new Exception("Registration not found.");
+            if (dto.IsCMEAttended.HasValue)
+            {
+                registration.IsCMEAttended = dto.IsCMEAttended.Value;
+            }
 
-            var registration = await _registrations.Find(
-                x => x.CMEId == dto.CMEId && x.EmailId == dto.EmailId
-            ).FirstAsync();
+            registration.UpdatedOn = DateTime.UtcNow;
+            registration.UpdatedBy = string.IsNullOrWhiteSpace(dto.UpdatedBy) ? "Admin" : dto.UpdatedBy;
+
+            if (dto.PaymentStatus.HasValue || !string.IsNullOrWhiteSpace(dto.ModeOfPayment))
+            {
+                registration.PaymentDetails = registration.PaymentDetails ?? new List<CMERegistrationPaymentDetails>();
+                var statusToSet = dto.PaymentStatus ?? PaymentStatus.Confirmed;
+
+                if (!registration.PaymentDetails.Any())
+                {
+                    registration.PaymentDetails.Add(new CMERegistrationPaymentDetails
+                    {
+                        Status = statusToSet,
+                        ModeOfPayment = string.IsNullOrWhiteSpace(dto.ModeOfPayment) ? "NetBanking" : dto.ModeOfPayment,
+                        TransactionId = $"TXN_UPD_{DateTime.UtcNow:yyyyMMddHHmmss}",
+                        Amount = 0,
+                        Date = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    foreach (var payment in registration.PaymentDetails)
+                    {
+                        if (dto.PaymentStatus.HasValue)
+                        {
+                            payment.Status = dto.PaymentStatus.Value;
+                        }
+                        if (!string.IsNullOrWhiteSpace(dto.ModeOfPayment))
+                        {
+                            payment.ModeOfPayment = dto.ModeOfPayment;
+                        }
+                    }
+                }
+            }
+
+            var replaceFilter = Builders<CMERegistrationByUser>.Filter.Eq(x => x.Id, registration.Id);
+            var replaceResult = await _registrations.ReplaceOneAsync(replaceFilter, registration);
+
+            if (replaceResult.MatchedCount == 0)
+                throw new Exception("Failed to update registration record in database.");
 
             SendRegistrationUpdateEmail(registration, dto);
 
-            var cme = await _cmes.Find(x => x.CMEId == dto.CMEId)
-                                 .FirstOrDefaultAsync();
-
+            var cme = await _cmes.Find(x => x.CMEId == cmeId).FirstOrDefaultAsync();
             if (cme != null)
+            {
                 await SendCMERegistrationWhatsApp(registration, cme, "Updated");
+            }
 
             return true;
         }
@@ -389,69 +429,83 @@ namespace CME.Services
             CMEModel cme,
             CMERegistrationPaymentDetails payment)
         {
-            var subject = "✅ CME Registration Confirmed | " + (cme?.Title ?? registration.CMEId);
+            try
+            {
+                var subject = "✅ CME Registration Confirmed | " + (cme?.Title ?? registration.CMEId);
 
-            var templatePath = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "EmailTemplates",
-                "CMERegistrationSuccess.html"
-            );
+                var templatePath = Path.Combine(
+                    Directory.GetCurrentDirectory(),
+                    "EmailTemplates",
+                    "CMERegistrationSuccess.html"
+                );
 
-            var locationStr = cme?.Location != null ? cme.Location.ToString() : "Online / To Be Announced";
-            var creditsStr = cme != null ? cme.Credits.ToString() : "N/A";
-            var dateStr = cme != null ? $"{cme.StartDate:dd MMM yyyy} - {cme.EndDate:dd MMM yyyy}" : "N/A";
+                var locationStr = cme?.Location != null ? cme.Location.ToString() : "Online / To Be Announced";
+                var creditsStr = cme != null ? cme.Credits.ToString() : "N/A";
+                var dateStr = cme != null ? $"{cme.StartDate:dd MMM yyyy} - {cme.EndDate:dd MMM yyyy}" : "N/A";
 
-            var htmlBody = EmailTemplateHelper.LoadTemplate(
-                templatePath,
-                new Dictionary<string, string>
-                {
-                    { "USER_EMAIL", registration.EmailId },
-                    { "CME_TITLE", cme?.Title ?? registration.CMEId },
-                    { "CME_ID", registration.CMEId },
-                    { "CME_CREDITS", creditsStr },
-                    { "CME_DATE", dateStr },
-                    { "CME_LOCATION", locationStr },
-                    { "PAYMENT_AMOUNT", payment != null ? payment.Amount.ToString("F2") : "0.00" },
-                    { "PAYMENT_STATUS", payment != null ? payment.Status.ToString() : "Confirmed" },
-                    { "TRANSACTION_ID", payment?.TransactionId ?? "N/A" },
-                    { "PAYMENT_MODE", payment?.ModeOfPayment ?? "N/A" },
-                    { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Registered (Pending Attendance)" },
-                    { "REGISTERED_ON", DateTime.UtcNow.ToString("dd MMM yyyy hh:mm tt") },
-                    { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
-                }
-            );
+                var htmlBody = EmailTemplateHelper.LoadTemplate(
+                    templatePath,
+                    new Dictionary<string, string>
+                    {
+                        { "USER_EMAIL", registration.EmailId },
+                        { "CME_TITLE", cme?.Title ?? registration.CMEId },
+                        { "CME_ID", registration.CMEId },
+                        { "CME_CREDITS", creditsStr },
+                        { "CME_DATE", dateStr },
+                        { "CME_LOCATION", locationStr },
+                        { "PAYMENT_AMOUNT", payment != null ? payment.Amount.ToString("F2") : "0.00" },
+                        { "PAYMENT_STATUS", payment != null ? payment.Status.ToString() : "Confirmed" },
+                        { "TRANSACTION_ID", payment?.TransactionId ?? "N/A" },
+                        { "PAYMENT_MODE", payment?.ModeOfPayment ?? "N/A" },
+                        { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Registered (Pending Attendance)" },
+                        { "REGISTERED_ON", DateTime.UtcNow.ToString("dd MMM yyyy hh:mm tt") },
+                        { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
+                    }
+                );
 
-            EmailSender.SendEmail(subject, htmlBody);
+                EmailSender.SendEmail(subject, htmlBody);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning($"[WARNING] Registration email notification skipped: {ex.Message}");
+            }
         }
 
         private void SendRegistrationUpdateEmail(
             CMERegistrationByUser registration,
             UpdateCMEStatusDto dto)
         {
-            var subject = "📢 CME Registration Updated | CME ID: " + dto.CMEId;
+            try
+            {
+                var subject = "📢 CME Registration Updated | CME ID: " + dto.CMEId;
 
-            var templatePath = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "EmailTemplates",
-                "CMERegistrationUpdate.html"
-            );
+                var templatePath = Path.Combine(
+                    Directory.GetCurrentDirectory(),
+                    "EmailTemplates",
+                    "CMERegistrationUpdate.html"
+                );
 
-            var htmlBody = EmailTemplateHelper.LoadTemplate(
-                templatePath,
-                new Dictionary<string, string>
-                {
-                    { "USER_EMAIL", dto.EmailId },
-                    { "CME_ID", dto.CMEId },
-                    { "PAYMENT_STATUS", dto.PaymentStatus.ToString() },
-                    { "TRANSACTION_ID", "N/A" },
-                    { "PAYMENT_MODE", dto.ModeOfPayment ?? "N/A" },
-                    { "ATTENDANCE_STATUS", dto.IsCMEAttended ? "Attended" : "Registered (Not Attended)" },
-                    { "UPDATED_ON", DateTime.UtcNow.ToString("dd MMM yyyy hh:mm tt") },
-                    { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
-                }
-            );
+                var htmlBody = EmailTemplateHelper.LoadTemplate(
+                    templatePath,
+                    new Dictionary<string, string>
+                    {
+                        { "USER_EMAIL", dto.EmailId },
+                        { "CME_ID", dto.CMEId },
+                        { "PAYMENT_STATUS", (dto.PaymentStatus?.ToString() ?? registration.PaymentDetails?.FirstOrDefault()?.Status.ToString() ?? "Confirmed") },
+                        { "TRANSACTION_ID", registration.PaymentDetails?.FirstOrDefault()?.TransactionId ?? "N/A" },
+                        { "PAYMENT_MODE", dto.ModeOfPayment ?? registration.PaymentDetails?.FirstOrDefault()?.ModeOfPayment ?? "N/A" },
+                        { "ATTENDANCE_STATUS", registration.IsCMEAttended ? "Attended" : "Registered (Not Attended)" },
+                        { "UPDATED_ON", DateTime.UtcNow.ToString("dd MMM yyyy hh:mm tt") },
+                        { "CURRENT_YEAR", DateTime.UtcNow.Year.ToString() }
+                    }
+                );
 
-            EmailSender.SendEmail(subject, htmlBody);
+                EmailSender.SendEmail(subject, htmlBody);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning($"[WARNING] Registration update email notification skipped: {ex.Message}");
+            }
         }
     }
 }
