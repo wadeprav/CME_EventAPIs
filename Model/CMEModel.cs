@@ -118,26 +118,144 @@ namespace CME.Model
     [BsonIgnoreExtraElements]
     public class Schedule
     {
+        private List<Speaker>? _speaker;
+        private List<Speaker>? _speakers;
+        private string? _topics;
+        private string? _topic;
+        private string? _startTime;
+        private string? _endTime;
+        private string? _time;
+
+        [BsonElement("date")]
+        [JsonPropertyName("date")]
         public DateTime Date { get; set; }
-        public string StartTime { get; set; }
 
-        public string EndTime { get; set; }
-        public string Topics { get; set; }
+        [BsonElement("startTime")]
+        [JsonPropertyName("startTime")]
+        public string StartTime
+        {
+            get => _startTime ?? string.Empty;
+            set
+            {
+                _startTime = value;
+                UpdateCompositeTime();
+            }
+        }
 
-        // 🔥 Speakers per session (Accepts both single object or array)
+        [BsonElement("endTime")]
+        [JsonPropertyName("endTime")]
+        public string EndTime
+        {
+            get => _endTime ?? string.Empty;
+            set
+            {
+                _endTime = value;
+                UpdateCompositeTime();
+            }
+        }
+
+        [BsonElement("time")]
+        [JsonPropertyName("time")]
+        public string Time
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(_time)) return _time;
+                if (string.IsNullOrWhiteSpace(_startTime)) return string.Empty;
+                return string.IsNullOrWhiteSpace(_endTime) ? _startTime : $"{_startTime} - {_endTime}";
+            }
+            set => _time = value;
+        }
+
+        [BsonElement("topics")]
+        [JsonPropertyName("topics")]
+        public string Topics
+        {
+            get => _topics ?? _topic ?? string.Empty;
+            set => _topics = value;
+        }
+
+        [BsonElement("topic")]
+        [JsonPropertyName("topic")]
+        public string Topic
+        {
+            get => _topic ?? _topics ?? string.Empty;
+            set => _topic = value;
+        }
+
+        // 🔥 Speakers per session (Accepts single object or array; exposes both 'speaker' and 'speakers')
+        [BsonElement("speaker")]
+        [JsonPropertyName("speaker")]
         [JsonConverter(typeof(SingleOrListConverter<Speaker>))]
-        public List<Speaker>? Speaker { get; set; }
+        public List<Speaker>? Speaker
+        {
+            get => _speaker ?? _speakers;
+            set
+            {
+                _speaker = value;
+                if (_speakers == null && value != null) _speakers = value;
+            }
+        }
+
+        [BsonElement("speakers")]
+        [JsonPropertyName("speakers")]
+        [JsonConverter(typeof(SingleOrListConverter<Speaker>))]
+        public List<Speaker>? Speakers
+        {
+            get => _speakers ?? _speaker;
+            set
+            {
+                _speakers = value;
+                if (_speaker == null && value != null) _speakers = value;
+            }
+        }
+
+        private void UpdateCompositeTime()
+        {
+            if (string.IsNullOrWhiteSpace(_time))
+            {
+                if (!string.IsNullOrWhiteSpace(_startTime) && !string.IsNullOrWhiteSpace(_endTime))
+                {
+                    _time = $"{_startTime} - {_endTime}";
+                }
+                else if (!string.IsNullOrWhiteSpace(_startTime))
+                {
+                    _time = _startTime;
+                }
+            }
+        }
     }
 
+    [BsonIgnoreExtraElements]
     public class Speaker
     {
-        public string Prefix { get; set; }
-        public string Name { get; set; }
-        public string Speciality { get; set; }
-        public string Designation { get; set; }
+        [BsonElement("prefix")]
+        [JsonPropertyName("prefix")]
+        public string Prefix { get; set; } = string.Empty;
+
+        [BsonElement("name")]
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [BsonElement("speciality")]
+        [JsonPropertyName("speciality")]
+        public string Speciality { get; set; } = string.Empty;
+
+        [BsonElement("designation")]
+        [JsonPropertyName("designation")]
+        public string Designation { get; set; } = string.Empty;
+
+        [BsonElement("isKeySpeaker")]
+        [JsonPropertyName("isKeySpeaker")]
         public bool IsKeySpeaker { get; set; }
-        public string Details { get; set; }
-        public string ProfileImage { get; set; }
+
+        [BsonElement("details")]
+        [JsonPropertyName("details")]
+        public string Details { get; set; } = string.Empty;
+
+        [BsonElement("profileImage")]
+        [JsonPropertyName("profileImage")]
+        public string ProfileImage { get; set; } = string.Empty;
     }
 
     public class Organizer

@@ -172,10 +172,20 @@ namespace CME.Services
             registration.UpdatedOn = DateTime.UtcNow;
             registration.UpdatedBy = string.IsNullOrWhiteSpace(dto.UpdatedBy) ? "Admin" : dto.UpdatedBy;
 
-            if (dto.PaymentStatus.HasValue || !string.IsNullOrWhiteSpace(dto.ModeOfPayment))
+            // Determine effective payment status from either dto.PaymentStatus OR dto.Status (string)
+            PaymentStatus? effectivePaymentStatus = dto.PaymentStatus;
+            if (!effectivePaymentStatus.HasValue && !string.IsNullOrWhiteSpace(dto.Status))
+            {
+                if (Enum.TryParse<PaymentStatus>(dto.Status.Trim(), true, out var parsedStatus))
+                {
+                    effectivePaymentStatus = parsedStatus;
+                }
+            }
+
+            if (effectivePaymentStatus.HasValue || !string.IsNullOrWhiteSpace(dto.ModeOfPayment) || !string.IsNullOrWhiteSpace(dto.TransactionId))
             {
                 registration.PaymentDetails = registration.PaymentDetails ?? new List<CMERegistrationPaymentDetails>();
-                var statusToSet = dto.PaymentStatus ?? PaymentStatus.Confirmed;
+                var statusToSet = effectivePaymentStatus ?? PaymentStatus.Confirmed;
 
                 if (!registration.PaymentDetails.Any())
                 {
@@ -183,7 +193,7 @@ namespace CME.Services
                     {
                         Status = statusToSet,
                         ModeOfPayment = string.IsNullOrWhiteSpace(dto.ModeOfPayment) ? "NetBanking" : dto.ModeOfPayment,
-                        TransactionId = $"TXN_UPD_{DateTime.UtcNow:yyyyMMddHHmmss}",
+                        TransactionId = string.IsNullOrWhiteSpace(dto.TransactionId) ? $"TXN_UPD_{DateTime.UtcNow:yyyyMMddHHmmss}" : dto.TransactionId,
                         Amount = 0,
                         Date = DateTime.UtcNow
                     });
@@ -192,13 +202,17 @@ namespace CME.Services
                 {
                     foreach (var payment in registration.PaymentDetails)
                     {
-                        if (dto.PaymentStatus.HasValue)
+                        if (effectivePaymentStatus.HasValue)
                         {
-                            payment.Status = dto.PaymentStatus.Value;
+                            payment.Status = effectivePaymentStatus.Value;
                         }
                         if (!string.IsNullOrWhiteSpace(dto.ModeOfPayment))
                         {
                             payment.ModeOfPayment = dto.ModeOfPayment;
+                        }
+                        if (!string.IsNullOrWhiteSpace(dto.TransactionId))
+                        {
+                            payment.TransactionId = dto.TransactionId;
                         }
                     }
                 }

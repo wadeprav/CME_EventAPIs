@@ -425,12 +425,13 @@ namespace CME.Services
             reg.UpdatedBy = string.IsNullOrWhiteSpace(dto.AdminEmail) ? "Admin" : dto.AdminEmail;
             reg.UpdatedOn = DateTime.UtcNow;
 
-            if (!string.IsNullOrWhiteSpace(dto.PaymentStatus))
+            var targetStatusStr = !string.IsNullOrWhiteSpace(dto.PaymentStatus) ? dto.PaymentStatus : dto.Status;
+            if (!string.IsNullOrWhiteSpace(targetStatusStr))
             {
                 reg.PaymentDetails = reg.PaymentDetails ?? new List<CMERegistrationPaymentDetails>();
 
                 PaymentStatus parsedStatus = PaymentStatus.Confirmed;
-                if (Enum.TryParse<PaymentStatus>(dto.PaymentStatus, true, out var status))
+                if (Enum.TryParse<PaymentStatus>(targetStatusStr, true, out var status))
                 {
                     parsedStatus = status;
                 }

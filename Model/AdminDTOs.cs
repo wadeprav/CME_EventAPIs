@@ -118,6 +118,7 @@ namespace CME.Model
         public string CMEId { get; set; }
         public string EmailId { get; set; }
         public string PaymentStatus { get; set; }
+        public string Status { get; set; }
         public string ModeOfPayment { get; set; }
         public string TransactionId { get; set; }
         public bool? IsCMEAttended { get; set; }

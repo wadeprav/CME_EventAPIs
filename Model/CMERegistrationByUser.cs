@@ -137,7 +137,12 @@ namespace CME.Model
 
         public PaymentStatus? PaymentStatus { get; set; }
 
+        // 🔥 Support "status": "Confirmed" field alias sent by frontend/clients
+        public string Status { get; set; }
+
         public string ModeOfPayment { get; set; }
+
+        public string TransactionId { get; set; }
 
         public bool? IsCMEAttended { get; set; }
 

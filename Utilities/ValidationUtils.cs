@@ -52,7 +52,7 @@ namespace CME.Utilities
         public static bool IsValidCmeDateRange(DateTime startDate, DateTime endDate, out string errorMessage)
         {
             errorMessage = string.Empty;
-            if (startDate > endDate)
+            if (startDate.Date > endDate.Date)
             {
                 errorMessage = "CME StartDate cannot be later than EndDate.";
                 return false;
