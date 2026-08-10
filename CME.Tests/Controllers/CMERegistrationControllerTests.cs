@@ -48,7 +48,24 @@ namespace CME.Tests.Controllers
             // Arrange
             var registrations = new List<CMERegistrationByUser>
             {
-                new CMERegistrationByUser { CMEId = "PravinTesting_20260802_CME_001", EmailId = "PravinTesting_20260802_doctor@example.com" }
+                new CMERegistrationByUser
+                {
+                    CMEId = "PravinTesting_20260802_CME_001",
+                    EmailId = "PravinTesting_20260802_doctor@example.com",
+                    FullName = "Dr. Pravin Doctor",
+                    PhoneNumber = "+919876543210",
+                    UserDetails = new RegistrationUserDetails
+                    {
+                        FullName = "Dr. Pravin Doctor",
+                        PhoneNumber = "+919876543210",
+                        Mobile = "+919876543210",
+                        Prefix = "Dr",
+                        FirstName = "Pravin",
+                        LastName = "Doctor",
+                        Email = "PravinTesting_20260802_doctor@example.com",
+                        Specialization = "Cardiology"
+                    }
+                }
             };
 
             _serviceMock
@@ -108,6 +125,29 @@ namespace CME.Tests.Controllers
             // Assert
             var okResult = Assert.IsType<OkObjectResult>(result);
             Assert.NotNull(okResult.Value);
+        }
+
+        [Fact]
+        public async Task UpdateStatus_BeforeCmeDate_ReturnsBadRequest()
+        {
+            // Arrange
+            var dto = new UpdateCMEStatusDto
+            {
+                CMEId = "FUTURE_CME_001",
+                EmailId = "PravinTesting_20260802_doctor@example.com",
+                IsCMEAttended = true
+            };
+
+            _serviceMock
+                .Setup(s => s.UpdateStatusAndAttendance(It.IsAny<UpdateCMEStatusDto>()))
+                .ThrowsAsync(new System.InvalidOperationException("Attendance cannot be marked before the CME event start date. CME Start Date is 25-Dec-2026."));
+
+            // Act
+            var result = await _controller.UpdateStatus(dto);
+
+            // Assert
+            var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+            Assert.NotNull(badRequestResult.Value);
         }
     }
 }

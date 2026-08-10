@@ -3,11 +3,13 @@ using CME.Model;
 using CME.Utilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace CME.Services
@@ -391,6 +393,7 @@ namespace CME.Services
             };
 
             await _registrations.InsertOneAsync(reg);
+            await PopulateUserDetailsAsync(new List<CMERegistrationByUser> { reg });
             _logger?.LogInformation($"[ADMIN SERVICE] CME Registration '{reg.Id}' created by Admin.");
 
             SendEmailNotification(
@@ -404,13 +407,20 @@ namespace CME.Services
         public async Task<CMERegistrationByUser?> GetRegistrationByIdAsync(string registrationId)
         {
             _logger?.LogInformation($"[ADMIN SERVICE] Querying CME Registration by ID: '{registrationId}'.");
-            return await _registrations.Find(r => r.Id == registrationId).FirstOrDefaultAsync();
+            var reg = await _registrations.Find(r => r.Id == registrationId).FirstOrDefaultAsync();
+            if (reg != null)
+            {
+                await PopulateUserDetailsAsync(new List<CMERegistrationByUser> { reg });
+            }
+            return reg;
         }
 
         public async Task<IEnumerable<CMERegistrationByUser>> GetAllRegistrationsAsync()
         {
             _logger?.LogInformation("[ADMIN SERVICE] Querying all CME registrations.");
-            return await _registrations.Find(Builders<CMERegistrationByUser>.Filter.Empty).ToListAsync();
+            var list = await _registrations.Find(Builders<CMERegistrationByUser>.Filter.Empty).ToListAsync();
+            await PopulateUserDetailsAsync(list);
+            return list;
         }
 
         public async Task<bool> UpdateRegistrationAsync(string registrationId, AdminUpdateRegistrationDto dto)
@@ -420,6 +430,20 @@ namespace CME.Services
             var filter = Builders<CMERegistrationByUser>.Filter.Eq(r => r.Id, registrationId);
             var reg = await _registrations.Find(filter).FirstOrDefaultAsync();
             if (reg == null) return false;
+
+            if (dto.IsCMEAttended.HasValue && dto.IsCMEAttended.Value)
+            {
+                var cmeEvent = await _cmes.Find(x => x.CMEId == reg.CMEId).FirstOrDefaultAsync();
+                if (cmeEvent != null)
+                {
+                    var today = DateTime.UtcNow.Date;
+                    var cmeStartDate = cmeEvent.StartDate.Date;
+                    if (today < cmeStartDate)
+                    {
+                        throw new InvalidOperationException($"Attendance cannot be marked before the CME event start date. CME Start Date is {cmeEvent.StartDate:dd-MMM-yyyy}.");
+                    }
+                }
+            }
 
             if (dto.IsCMEAttended.HasValue) reg.IsCMEAttended = dto.IsCMEAttended.Value;
             reg.UpdatedBy = string.IsNullOrWhiteSpace(dto.AdminEmail) ? "Admin" : dto.AdminEmail;
@@ -543,6 +567,86 @@ namespace CME.Services
             {
                 _logger?.LogError(ex, $"[ADMIN SERVICE] Error reading log file '{fileName}'.");
                 return Task.FromResult<string?>(null);
+            }
+        }
+
+        private async Task PopulateUserDetailsAsync(IEnumerable<CMERegistrationByUser> registrations)
+        {
+            if (registrations == null || !registrations.Any()) return;
+
+            var emails = registrations
+                .Where(r => r != null && !string.IsNullOrWhiteSpace(r.EmailId))
+                .Select(r => r.EmailId.Trim().ToLower())
+                .Distinct()
+                .ToList();
+
+            if (!emails.Any()) return;
+
+            var regexFilters = emails.Select(e =>
+                Builders<User>.Filter.Regex(u => u.Email, new BsonRegularExpression($"^{Regex.Escape(e)}$", "i"))
+            ).ToList();
+
+            var combinedFilter = Builders<User>.Filter.Or(regexFilters);
+            var usersList = await _users.Find(combinedFilter).ToListAsync();
+            var userDict = new Dictionary<string, User>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var user in usersList)
+            {
+                if (!string.IsNullOrWhiteSpace(user.Email) && !userDict.ContainsKey(user.Email))
+                {
+                    userDict[user.Email] = user;
+                }
+            }
+
+            foreach (var reg in registrations)
+            {
+                if (reg == null || string.IsNullOrWhiteSpace(reg.EmailId)) continue;
+
+                if (userDict.TryGetValue(reg.EmailId.Trim(), out var user))
+                {
+                    var prefixStr = string.IsNullOrWhiteSpace(user.Prefix) ? "" : user.Prefix.Trim() + " ";
+                    var nameParts = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(user.FirstName)) nameParts.Add(user.FirstName.Trim());
+                    if (!string.IsNullOrWhiteSpace(user.LastName)) nameParts.Add(user.LastName.Trim());
+                    var combinedName = string.Join(" ", nameParts);
+                    var fullName = string.IsNullOrWhiteSpace(combinedName)
+                        ? user.Email
+                        : $"{prefixStr}{combinedName}".Trim();
+
+                    var phone = !string.IsNullOrWhiteSpace(user.Mobile) ? user.Mobile : "";
+
+                    reg.UserDetails = new RegistrationUserDetails
+                    {
+                        FullName = fullName,
+                        PhoneNumber = phone,
+                        Mobile = phone,
+                        Prefix = user.Prefix ?? "",
+                        FirstName = user.FirstName ?? "",
+                        LastName = user.LastName ?? "",
+                        Email = user.Email ?? reg.EmailId,
+                        Specialization = user.Specialization ?? "",
+                        HospitalOrClinic = user.HospitalOrClinic ?? "",
+                        LicenseNumber = user.LicenseNumber ?? "",
+                        UserRole = user.UserRole ?? "",
+                        City = user.City ?? "",
+                        State = user.State ?? ""
+                    };
+                    reg.FullName = fullName;
+                    reg.PhoneNumber = phone;
+                }
+                else
+                {
+                    var fallbackName = reg.EmailId;
+                    reg.UserDetails = new RegistrationUserDetails
+                    {
+                        FullName = fallbackName,
+                        PhoneNumber = "",
+                        Mobile = "",
+                        Email = reg.EmailId
+                    };
+                    reg.FullName = fallbackName;
+                    reg.PhoneNumber = "";
+                }
             }
         }
 

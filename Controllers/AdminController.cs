@@ -239,9 +239,22 @@ namespace CME.Controllers
             _logger?.LogInformation($"[ADMIN CONTROLLER] Admin updating registration ID: '{id}'.");
             if (dto == null) return BadRequest(new { status = 400, message = "Update registration payload required." });
 
-            var success = await _adminService.UpdateRegistrationAsync(id, dto);
-            if (!success) return NotFound(new { status = 404, message = $"Registration ID '{id}' not found." });
-            return Ok(new { status = 200, message = $"Registration '{id}' updated successfully by Admin." });
+            try
+            {
+                var success = await _adminService.UpdateRegistrationAsync(id, dto);
+                if (!success) return NotFound(new { status = 404, message = $"Registration ID '{id}' not found." });
+                return Ok(new { status = 200, message = $"Registration '{id}' updated successfully by Admin." });
+            }
+            catch (InvalidOperationException invEx)
+            {
+                _logger?.LogWarning($"[ADMIN CONTROLLER] UpdateRegistration invalid operation: {invEx.Message}");
+                return BadRequest(new { status = 400, message = invEx.Message, detail = invEx.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning($"[ADMIN CONTROLLER] UpdateRegistration exception: {ex.Message}");
+                return BadRequest(new { status = 400, message = ex.Message, detail = ex.Message });
+            }
         }
 
         [HttpDelete("registrations/{id}/delete")]

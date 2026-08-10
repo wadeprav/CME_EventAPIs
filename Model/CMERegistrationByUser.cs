@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace CME.Model
 {
@@ -49,6 +50,78 @@ namespace CME.Model
 
         [BsonElement("updatedOn")]
         public DateTime? UpdatedOn { get; set; }
+
+        // 🔹 User details (Full Name, Phone Number, Specialization, etc.)
+        [BsonElement("userDetails")]
+        [JsonPropertyName("userDetails")]
+        public RegistrationUserDetails UserDetails { get; set; }
+
+        [BsonElement("fullName")]
+        [JsonPropertyName("fullName")]
+        public string FullName { get; set; }
+
+        [BsonElement("phoneNumber")]
+        [JsonPropertyName("phoneNumber")]
+        public string PhoneNumber { get; set; }
+    }
+
+    // ======================================================
+    // REGISTRATION USER DETAILS
+    // ======================================================
+    [BsonIgnoreExtraElements]
+    public class RegistrationUserDetails
+    {
+        [BsonElement("fullName")]
+        [JsonPropertyName("fullName")]
+        public string FullName { get; set; } = string.Empty;
+
+        [BsonElement("phoneNumber")]
+        [JsonPropertyName("phoneNumber")]
+        public string PhoneNumber { get; set; } = string.Empty;
+
+        [BsonElement("mobile")]
+        [JsonPropertyName("mobile")]
+        public string Mobile { get; set; } = string.Empty;
+
+        [BsonElement("prefix")]
+        [JsonPropertyName("prefix")]
+        public string Prefix { get; set; } = string.Empty;
+
+        [BsonElement("firstName")]
+        [JsonPropertyName("firstName")]
+        public string FirstName { get; set; } = string.Empty;
+
+        [BsonElement("lastName")]
+        [JsonPropertyName("lastName")]
+        public string LastName { get; set; } = string.Empty;
+
+        [BsonElement("email")]
+        [JsonPropertyName("email")]
+        public string Email { get; set; } = string.Empty;
+
+        [BsonElement("specialization")]
+        [JsonPropertyName("specialization")]
+        public string Specialization { get; set; } = string.Empty;
+
+        [BsonElement("hospitalOrClinic")]
+        [JsonPropertyName("hospitalOrClinic")]
+        public string HospitalOrClinic { get; set; } = string.Empty;
+
+        [BsonElement("licenseNumber")]
+        [JsonPropertyName("licenseNumber")]
+        public string LicenseNumber { get; set; } = string.Empty;
+
+        [BsonElement("userRole")]
+        [JsonPropertyName("userRole")]
+        public string UserRole { get; set; } = string.Empty;
+
+        [BsonElement("city")]
+        [JsonPropertyName("city")]
+        public string City { get; set; } = string.Empty;
+
+        [BsonElement("state")]
+        [JsonPropertyName("state")]
+        public string State { get; set; } = string.Empty;
     }
 
     // ======================================================

@@ -137,10 +137,14 @@ namespace CME.Services
                 ? Builders<CMERegistrationByUser>.Filter.And(filters)
                 : Builders<CMERegistrationByUser>.Filter.Empty;
 
-            return await _registrations
+            var results = await _registrations
                 .Find(finalFilter)
                 .SortByDescending(x => x.CreatedOn)
                 .ToListAsync();
+
+            await PopulateUserDetailsAsync(results);
+
+            return results;
         }
 
         // ======================================================
@@ -168,6 +172,20 @@ namespace CME.Services
                 throw new Exception($"Registration not found for CMEId: '{cmeId}', EmailId: '{normalizedEmail}'.");
 
             CMERegistrationByUser lastUpdatedRegistration = null;
+
+            if (dto.IsCMEAttended.HasValue && dto.IsCMEAttended.Value)
+            {
+                var cmeEvent = await _cmes.Find(x => x.CMEId == cmeId).FirstOrDefaultAsync();
+                if (cmeEvent != null)
+                {
+                    var today = DateTime.UtcNow.Date;
+                    var cmeStartDate = cmeEvent.StartDate.Date;
+                    if (today < cmeStartDate)
+                    {
+                        throw new InvalidOperationException($"Attendance cannot be marked before the CME event start date. CME Start Date is {cmeEvent.StartDate:dd-MMM-yyyy}.");
+                    }
+                }
+            }
 
             foreach (var registration in registrations)
             {
@@ -232,6 +250,8 @@ namespace CME.Services
 
             if (lastUpdatedRegistration != null)
             {
+                await PopulateUserDetailsAsync(new List<CMERegistrationByUser> { lastUpdatedRegistration });
+
                 SendRegistrationUpdateEmail(lastUpdatedRegistration, dto);
 
                 var cme = await _cmes.Find(x => x.CMEId == cmeId).FirstOrDefaultAsync();
@@ -406,6 +426,86 @@ namespace CME.Services
         // ======================================================
         // HELPERS
         // ======================================================
+        private async Task PopulateUserDetailsAsync(IEnumerable<CMERegistrationByUser> registrations)
+        {
+            if (registrations == null || !registrations.Any()) return;
+
+            var emails = registrations
+                .Where(r => r != null && !string.IsNullOrWhiteSpace(r.EmailId))
+                .Select(r => r.EmailId.Trim().ToLower())
+                .Distinct()
+                .ToList();
+
+            if (!emails.Any()) return;
+
+            var regexFilters = emails.Select(e =>
+                Builders<User>.Filter.Regex(u => u.Email, new BsonRegularExpression($"^{Regex.Escape(e)}$", "i"))
+            ).ToList();
+
+            var combinedFilter = Builders<User>.Filter.Or(regexFilters);
+            var usersList = await _users.Find(combinedFilter).ToListAsync();
+            var userDict = new Dictionary<string, User>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var user in usersList)
+            {
+                if (!string.IsNullOrWhiteSpace(user.Email) && !userDict.ContainsKey(user.Email))
+                {
+                    userDict[user.Email] = user;
+                }
+            }
+
+            foreach (var reg in registrations)
+            {
+                if (reg == null || string.IsNullOrWhiteSpace(reg.EmailId)) continue;
+
+                if (userDict.TryGetValue(reg.EmailId.Trim(), out var user))
+                {
+                    var prefixStr = string.IsNullOrWhiteSpace(user.Prefix) ? "" : user.Prefix.Trim() + " ";
+                    var nameParts = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(user.FirstName)) nameParts.Add(user.FirstName.Trim());
+                    if (!string.IsNullOrWhiteSpace(user.LastName)) nameParts.Add(user.LastName.Trim());
+                    var combinedName = string.Join(" ", nameParts);
+                    var fullName = string.IsNullOrWhiteSpace(combinedName)
+                        ? user.Email
+                        : $"{prefixStr}{combinedName}".Trim();
+
+                    var phone = !string.IsNullOrWhiteSpace(user.Mobile) ? user.Mobile : "";
+
+                    reg.UserDetails = new RegistrationUserDetails
+                    {
+                        FullName = fullName,
+                        PhoneNumber = phone,
+                        Mobile = phone,
+                        Prefix = user.Prefix ?? "",
+                        FirstName = user.FirstName ?? "",
+                        LastName = user.LastName ?? "",
+                        Email = user.Email ?? reg.EmailId,
+                        Specialization = user.Specialization ?? "",
+                        HospitalOrClinic = user.HospitalOrClinic ?? "",
+                        LicenseNumber = user.LicenseNumber ?? "",
+                        UserRole = user.UserRole ?? "",
+                        City = user.City ?? "",
+                        State = user.State ?? ""
+                    };
+                    reg.FullName = fullName;
+                    reg.PhoneNumber = phone;
+                }
+                else
+                {
+                    var fallbackName = reg.EmailId;
+                    reg.UserDetails = new RegistrationUserDetails
+                    {
+                        FullName = fallbackName,
+                        PhoneNumber = "",
+                        Mobile = "",
+                        Email = reg.EmailId
+                    };
+                    reg.FullName = fallbackName;
+                    reg.PhoneNumber = "";
+                }
+            }
+        }
+
         private async Task<string> GetUserMobileByEmailAsync(string email)
         {
             var user = await _users.Find(u =>

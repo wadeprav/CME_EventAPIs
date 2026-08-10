@@ -124,18 +124,41 @@ namespace CME.Controllers
                 });
             }
 
-            var updatedRecord = await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
-
-            _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Registration updated successfully in database. CMEId: '{dto.CMEId}', Email: '{dto.EmailId}'.");
-
-            return Ok(new
+            try
             {
-                status = 200,
-                message = $"CME registration updated successfully. " +
-                          $"CMEId: '{dto.CMEId}', " +
-                          $"EmailId: '{dto.EmailId}'.",
-                data = updatedRecord
-            });
+                var updatedRecord = await _cmeRegistrationService.UpdateStatusAndAttendance(dto);
+
+                _logger?.LogInformation($"[CME REGISTRATION CONTROLLER] Registration updated successfully in database. CMEId: '{dto.CMEId}', Email: '{dto.EmailId}'.");
+
+                return Ok(new
+                {
+                    status = 200,
+                    message = $"CME registration updated successfully. " +
+                              $"CMEId: '{dto.CMEId}', " +
+                              $"EmailId: '{dto.EmailId}'.",
+                    data = updatedRecord
+                });
+            }
+            catch (InvalidOperationException invEx)
+            {
+                _logger?.LogWarning($"[CME REGISTRATION CONTROLLER] UpdateStatus invalid operation: {invEx.Message}");
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = invEx.Message,
+                    detail = invEx.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning($"[CME REGISTRATION CONTROLLER] UpdateStatus exception: {ex.Message}");
+                return BadRequest(new
+                {
+                    status = 400,
+                    message = ex.Message,
+                    detail = ex.Message
+                });
+            }
         }
 
         // ======================================================
